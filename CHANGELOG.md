@@ -6,6 +6,12 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- An update that keeps the launcher in front of one of our hooks or the
+  status line copies that launcher as written: a path holding `$&`, `$$` or
+  `$'` was read as a replacement pattern and written back altered.
+
 ## [3.14.0] - 2026-12-16
 
 ### Changed
