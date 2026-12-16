@@ -48,15 +48,16 @@ function seedSnapshots({dir, env}) {
     }
 }
 
-/** `node args | reader` through a real shell pipe (a spawn() stdio is a socket,
+/** `node script args | reader` through a real shell pipe (a spawn() stdio is a socket,
  *  and node drops what nobody read from it once the child is gone). `reader` is
- *  shell; `fd` is the stream piped to it, the other one is kept whole. */
-function piped({dir, env}, args, {reader = 'sleep 0.4; cat', fd = 1, input = ''} = {}) {
+ *  shell; `fd` is the stream piped to it, the other one is kept whole. Paths go
+ *  in the environment, never on the shell's command line. */
+function piped({dir, env}, [script, ...args], {reader = 'sleep 0.4; cat', fd = 1, input = ''} = {}) {
     const other = path.join(dir, 'other');
     const rc = path.join(dir, 'rc');
     const streams = fd === 1 ? '2>"$OTHER"' : '2>&1 >"$OTHER"';
-    const r = spawnSync('/bin/sh', ['-c', `{ "$@" ${streams}; echo $? >"$RC"; } | { ${reader}; }`, 'sh', process.execPath, ...args], {
-        env: {...env, OTHER: other, RC: rc}, input, encoding: 'utf8', timeout: 20_000, maxBuffer: 64 * 1024 * 1024,
+    const r = spawnSync('/bin/sh', ['-c', `{ "$NODE" "$SCRIPT" "$@" ${streams}; echo $? >"$RC"; } | { ${reader}; }`, 'sh', ...args], {
+        env: {...env, NODE: process.execPath, SCRIPT: script, OTHER: other, RC: rc}, input, encoding: 'utf8', timeout: 20_000, maxBuffer: 64 * 1024 * 1024,
     });
     assert.equal(r.error, undefined, 'the pipeline ended by itself');
     return {code: Number(fs.readFileSync(rc, 'utf8')), text: r.stdout, other: fs.readFileSync(other, 'utf8')};
@@ -84,8 +85,8 @@ test('claudectl: a reader that closes early gets no stack trace and no hang', (t
 
 test('claudectl: output that could not be written is not a success', {skip: !fs.existsSync('/dev/full')}, (t) => {
     const h = home(t);
-    const r = spawnSync('/bin/sh', ['-c', '"$@" >/dev/full', 'sh', process.execPath, CLAUDECTL, '--help'],
-        {env: h.env, encoding: 'utf8', timeout: 20_000});
+    const r = spawnSync('/bin/sh', ['-c', '"$NODE" "$SCRIPT" --help >/dev/full'],
+        {env: {...h.env, NODE: process.execPath, SCRIPT: CLAUDECTL}, encoding: 'utf8', timeout: 20_000});
     assert.deepEqual([r.status, r.stderr], [1, '']);
 });
 
