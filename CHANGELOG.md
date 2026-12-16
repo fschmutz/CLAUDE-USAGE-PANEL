@@ -6,6 +6,8 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.14.0] - 2026-12-16
+
 ### Changed
 
 - Auto-switch spends the week that ends first. With the same trigger (the
