@@ -257,6 +257,7 @@ claude-code/            # the Node clients' I/O over lib/pure/ (installed with i
 ├── procs.js            # /proc/<pid>/stat, pid liveness, the one "is this claude" test, pid identity
 ├── registry.js         # openRegistry(io): live sessions from Claude Code's registry, checked against procs
 ├── is-main.js          # isMain(import.meta.url): the run-when-executed guard of every entry point
+├── exit.js             # runToExit / exitDrained: output drained to a slow pipe before the process ends
 ├── codex.js            # openCodexStore(io): saved Codex logins + what the CLI recorded
 ├── login-usage.js      # which login's usage, and how its auth failure is labelled
 ├── tabs.js             # openTabs(io): the registry plus snapshots, autosave, the launch

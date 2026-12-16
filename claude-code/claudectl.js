@@ -16,6 +16,7 @@ import * as account from './account-cli.js';
 import * as awake from './awake-cli.js';
 import {commandHelp, helpRequest} from './cli-help.js';
 import * as codex from './codex-cli.js';
+import {runToExit} from './exit.js';
 import {isMain} from './is-main.js';
 import * as routine from './routine-cli.js';
 import * as session from './session-cli.js';
@@ -82,10 +83,8 @@ const ttyConfirm = async (question) => (await ttyAsk(question))?.trim().toLowerC
 // Run when executed directly - by path, or through the npm/npx bin shim's
 // symlink (is-main.js compares real paths).
 if (isMain(import.meta.url)) {
-  main(process.argv.slice(2), {confirm: ttyConfirm, ask: ttyAsk}).then(
-    (code) => process.exit(code),
-    (e) => {
-      process.stderr.write(`claudectl: ${e.message}\n`);
-      process.exit(1);
-    });
+  runToExit(() => main(process.argv.slice(2), {confirm: ttyConfirm, ask: ttyAsk}), (e) => {
+    process.stderr.write(`claudectl: ${e.message}\n`);
+    return 1;
+  });
 }

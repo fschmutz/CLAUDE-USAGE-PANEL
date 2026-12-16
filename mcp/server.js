@@ -16,6 +16,7 @@
 import {warehouseAccount} from '../claude-usage-panel@fschmutz.github.io/lib/pure/warehouse.js';
 import {openStore} from '../claude-code/accounts.js';
 import {openCodexStore} from '../claude-code/codex.js';
+import {exitDrained} from '../claude-code/exit.js';
 import {isMain} from '../claude-code/is-main.js';
 import {liveLoginUsage} from '../claude-code/login-usage.js';
 import {withPace} from '../claude-code/pace.js';
@@ -164,7 +165,7 @@ export function main() {
   let pending = 0;
   let ended = false;
   const maybeExit = () => {
-    if (ended && pending === 0) process.exit(0);
+    if (ended && pending === 0) exitDrained(0);
   };
   process.stdin.setEncoding('utf8');
   process.stdin.on('data', chunk => {

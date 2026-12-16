@@ -45,6 +45,14 @@ semantic versioning.
 
 ### Fixed
 
+- `claudectl` output over 64 KB is no longer cut when it goes to a pipe. The
+  process exited before the pipe had taken everything, so a script reading
+  `claudectl session store --json` could get broken JSON with exit code 0.
+  The same exit lost the end of a large `claudectl session send` delivery
+  (the pause hook, after the messages were marked delivered) and of the MCP
+  server's last replies once its stdin closed. Exit codes are unchanged; a
+  reader that closes early (`| head -1`) still gets no error, and output that
+  could not be written (disk full) now exits 1 instead of 0.
 - A switch no longer stops running agents. Claude Code asks "This session
   belongs to another account" after a login change and kills the session's
   subagents and workflow agents until it is answered. `claudectl account

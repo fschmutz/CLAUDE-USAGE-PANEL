@@ -41,6 +41,7 @@ import {
 } from '../claude-usage-panel@fschmutz.github.io/lib/pure/pause.js';
 import {mailDeliveryText, openMail} from './mail.js';
 import {openPause} from './pause.js';
+import {runToExit} from './exit.js';
 import {isMain} from './is-main.js';
 
 /** How often the waiter re-checks without an fs event (and its session). */
@@ -265,5 +266,5 @@ async function main(mode) {
 }
 
 if (isMain(import.meta.url)) {
-  main(process.argv[2]).then((code) => process.exit(code), () => process.exit(0));
+  runToExit(() => main(process.argv[2]), () => 0);
 }
