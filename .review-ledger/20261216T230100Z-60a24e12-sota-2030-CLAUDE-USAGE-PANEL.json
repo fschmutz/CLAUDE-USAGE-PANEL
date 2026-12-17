@@ -1,0 +1,44 @@
+{
+ "ts": "2026-12-16T23:01:00Z",
+ "skill": "sota-2030",
+ "session": "60a24e12-22be-4f8b-8ce7-2509d36fe731",
+ "verdict": "findings-open",
+ "findings_open": 1,
+ "report": "/home/fschmutz/.cache/claude-scratch/r672-branches-ezcdx1lo/A/_patches/CLAUDE-USAGE-PANEL-deps.md",
+ "reason": "",
+ "fallback": false,
+ "repos": [
+  {
+   "repo": "CLAUDE-USAGE-PANEL",
+   "remote": "git@github.com:fschmutz/CLAUDE-USAGE-PANEL.git",
+   "from": "860ca9980f5a890e7e7358bc61cef07d185936db",
+   "to": "497c146c45e1c3ee9bd4ddde1fcff4aba58b9d6e",
+   "commits": [
+    {
+     "sha": "ad09ca2fb3417388e1f8cd60c2e941e74fd2274e",
+     "patch_id": "a8aae5dcf65dd447677663396050fb07c860040c"
+    },
+    {
+     "sha": "49db9e6de603c9110872f7f2950821756672ac77",
+     "patch_id": "bec64b9a7b8b6357d47e5df7f556e925f617ee79"
+    },
+    {
+     "sha": "81835b02642669c9a3875f18570704bdbade72f9",
+     "patch_id": "da29b8ab8ce5bdc394317354d64fb4ffa1a8d7ab"
+    },
+    {
+     "sha": "4e4cd72bb0f01304a9c2b456c76b822ec43dad4c",
+     "patch_id": "388049d0b8b6b666c4854ea8ea4a574aaac9744d"
+    },
+    {
+     "sha": "2f2733eadbb91d32bef56a623d5af7b62a91982d",
+     "patch_id": "8f8a41bb8fe3be1493eba26f2c58b38f8110453b"
+    },
+    {
+     "sha": "497c146c45e1c3ee9bd4ddde1fcff4aba58b9d6e",
+     "patch_id": "ba5f7c34f53c91a80ceac2f0e18aa642f6cdaea3"
+    }
+   ]
+  }
+ ]
+}
