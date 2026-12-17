@@ -1,0 +1,96 @@
+{
+ "ts": "2026-12-16T22:53:50Z",
+ "skill": "sota-2030",
+ "session": "60a24e12-22be-4f8b-8ce7-2509d36fe731",
+ "verdict": "declared-skip",
+ "findings_open": 0,
+ "report": "../../_patches/CLAUDE-USAGE-PANEL-branches.md",
+ "reason": "stale branches superseded on main by d3a9d5a, 4316782, 64035e6, 911ef95, e3018ca; nothing to port",
+ "fallback": false,
+ "repos": [
+  {
+   "repo": "CLAUDE-USAGE-PANEL",
+   "remote": "git@github.com:fschmutz/CLAUDE-USAGE-PANEL.git",
+   "from": "860ca9980f5a890e7e7358bc61cef07d185936db",
+   "to": "fabd65b454e1f0a6487381d6ae2da2632ef427ef",
+   "commits": [
+    {
+     "sha": "afd440debb9d47aeabdd5a53553089bf14683394",
+     "patch_id": "6790e6b486c11c97d74c3357dd8fee26d61b432a"
+    },
+    {
+     "sha": "fabd65b454e1f0a6487381d6ae2da2632ef427ef",
+     "patch_id": "f4241de693e1e55b51bb244d276c95e37fa0da70"
+    }
+   ]
+  },
+  {
+   "repo": "CLAUDE-USAGE-PANEL",
+   "remote": "git@github.com:fschmutz/CLAUDE-USAGE-PANEL.git",
+   "from": "860ca9980f5a890e7e7358bc61cef07d185936db",
+   "to": "1ed6bd794bf79a7a54879849407e4efe7b3ca7a2",
+   "commits": [
+    {
+     "sha": "1ed6bd794bf79a7a54879849407e4efe7b3ca7a2",
+     "patch_id": "8447c6318ab9f0a2603b78856178baefcf9b8cb5"
+    }
+   ]
+  },
+  {
+   "repo": "CLAUDE-USAGE-PANEL",
+   "remote": "git@github.com:fschmutz/CLAUDE-USAGE-PANEL.git",
+   "from": "860ca9980f5a890e7e7358bc61cef07d185936db",
+   "to": "1307f01080eea73259e751c1303ab3f40dff0ec9",
+   "commits": [
+    {
+     "sha": "ab4eb1aea07a65db456d71eb413e28e8b45d336c",
+     "patch_id": "886e65e1ccec20aa712ee4bc174d0e5f59430310"
+    },
+    {
+     "sha": "1307f01080eea73259e751c1303ab3f40dff0ec9",
+     "patch_id": "1da1f2872d6e8ec2311e4b8b6485a207266a16e6"
+    }
+   ]
+  },
+  {
+   "repo": "CLAUDE-USAGE-PANEL",
+   "remote": "git@github.com:fschmutz/CLAUDE-USAGE-PANEL.git",
+   "from": "860ca9980f5a890e7e7358bc61cef07d185936db",
+   "to": "1d23fe9c1be764747317577646a2a732aad71411",
+   "commits": [
+    {
+     "sha": "a37795bf2126c2d28a95bf4b6256bf7fe553afde",
+     "patch_id": "9724b6fe6c96495c3ff5c6384c9b42372b4a1884"
+    },
+    {
+     "sha": "1d23fe9c1be764747317577646a2a732aad71411",
+     "patch_id": "fc9342cecfa93e54cfb7eaf1442f631d39240667"
+    }
+   ]
+  },
+  {
+   "repo": "CLAUDE-USAGE-PANEL",
+   "remote": "git@github.com:fschmutz/CLAUDE-USAGE-PANEL.git",
+   "from": "860ca9980f5a890e7e7358bc61cef07d185936db",
+   "to": "d37eba4245a75563141bdce332222b528c1d4f45",
+   "commits": [
+    {
+     "sha": "01f8a12a76b56d437daa5169ee7d96392e1fc5a5",
+     "patch_id": "94f2126cf5b6bbacf1043e6fde0ef58ff3886af7"
+    },
+    {
+     "sha": "856651065951a3ac38de4949951143351ff6b918",
+     "patch_id": "f11f03adcd61aa21c72ecaf6058b7c2a6f3500b5"
+    },
+    {
+     "sha": "d814f34fbcf5e1791c8295398905d2bc8367d390",
+     "patch_id": "0731cc59db8b69ddda37db4fb6b2b201582f6264"
+    },
+    {
+     "sha": "d37eba4245a75563141bdce332222b528c1d4f45",
+     "patch_id": "a5a0f1e04daa8e4e8111f1b72b8776882c0fd0fd"
+    }
+   ]
+  }
+ ]
+}

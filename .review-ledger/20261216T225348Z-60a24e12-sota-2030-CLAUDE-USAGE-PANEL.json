@@ -1,0 +1,28 @@
+{
+ "ts": "2026-12-16T22:53:48Z",
+ "skill": "sota-2030",
+ "session": "60a24e12-22be-4f8b-8ce7-2509d36fe731",
+ "verdict": "clean",
+ "findings_open": 0,
+ "report": "../../_patches/CLAUDE-USAGE-PANEL-branches.md",
+ "reason": "",
+ "fallback": false,
+ "repos": [
+  {
+   "repo": "CLAUDE-USAGE-PANEL",
+   "remote": "git@github.com:fschmutz/CLAUDE-USAGE-PANEL.git",
+   "from": "860ca9980f5a890e7e7358bc61cef07d185936db",
+   "to": "889b7de95a8359eeb4714149db0cd10e782659ba",
+   "commits": [
+    {
+     "sha": "48bdd6f0b2d7935b416a8611999c1bbc0f1c60d1",
+     "patch_id": "81bd66615abb93c72b622c99e11dc995f1050dec"
+    },
+    {
+     "sha": "889b7de95a8359eeb4714149db0cd10e782659ba",
+     "patch_id": "9f69d711850f00d037495ac0e9c649d8769e6ff5"
+    }
+   ]
+  }
+ ]
+}
