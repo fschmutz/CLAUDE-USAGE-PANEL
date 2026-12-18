@@ -19,8 +19,10 @@ function drained(stream) {
 /** A reader that left early (`| head -1`) is not a failure of the command. */
 const lost = (e) => e !== null && e.code !== 'EPIPE';
 
-/** A stream error with no listener is a stack trace; drained() reports it. */
-function holdErrors() {
+/** A stream error with no listener is a stack trace; drained() reports it.
+ *  A long-lived process (the MCP server) calls it first thing: its reader can
+ *  leave long before it ends. */
+export function holdErrors() {
   for (const stream of [process.stdout, process.stderr]) stream.on('error', () => {});
 }
 

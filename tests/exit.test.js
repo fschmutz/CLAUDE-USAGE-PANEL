@@ -138,3 +138,18 @@ test('mcp server: replies over the pipe buffer reach a slow reader whole after s
     const early = piped(h, [MCP], {input, reader: 'sleep 0.4; head -n 1'});
     assert.deepEqual([early.code, early.other], [0, ''], 'a client gone during the drain');
 });
+
+test('mcp server: a client gone while stdin is still open is no crash', (t) => {
+    // The reader leaves before stdin ends: the EPIPE lands before exitDrained
+    // runs, so the server must hold stream errors from its first line, not
+    // from EOF (this raced under a loaded full suite).
+    const {dir, env} = home(t);
+    const input = Array.from({length: 100}, (_, id) => `${JSON.stringify({jsonrpc: '2.0', id: id + 1, method: 'tools/list'})}\n`).join('');
+    const other = path.join(dir, 'other');
+    const rc = path.join(dir, 'rc');
+    const r = spawnSync('/bin/sh', ['-c', '{ printf "%s" "$INPUT"; sleep 1; } | { "$NODE" "$SCRIPT" 2>"$OTHER"; echo $? >"$RC"; } | head -n 1 >/dev/null'], {
+        env: {...env, NODE: process.execPath, SCRIPT: MCP, OTHER: other, RC: rc, INPUT: input}, encoding: 'utf8', timeout: 20_000,
+    });
+    assert.equal(r.status, 0);
+    assert.deepEqual([Number(fs.readFileSync(rc, 'utf8')), fs.readFileSync(other, 'utf8')], [0, '']);
+});

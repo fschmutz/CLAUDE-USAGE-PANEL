@@ -16,7 +16,7 @@
 import {warehouseAccount} from '../claude-usage-panel@fschmutz.github.io/lib/pure/warehouse.js';
 import {openStore} from '../claude-code/accounts.js';
 import {openCodexStore} from '../claude-code/codex.js';
-import {exitDrained} from '../claude-code/exit.js';
+import {exitDrained, holdErrors} from '../claude-code/exit.js';
 import {isMain} from '../claude-code/is-main.js';
 import {liveLoginUsage} from '../claude-code/login-usage.js';
 import {withPace} from '../claude-code/pace.js';
@@ -159,6 +159,9 @@ function reply(id, body) {
 }
 
 export function main() {
+  // A client gone mid-session is an EPIPE on the next reply; held here, it is
+  // reported by exitDrained at EOF instead of crashing the server.
+  holdErrors();
   let buffer = '';
   // In-flight request count: on stdin EOF we must let pending async work
   // (a tools/call mid-fetch) answer before exiting, not die mid-request.

@@ -19,6 +19,9 @@ semantic versioning.
   npx and marketplace reference spells the name the same way.
   `tests/self-urls.test.js` fails on any other spelling in a tracked file,
   the base64 deeplink included.
+- The MCP server no longer crashes with an unhandled `EPIPE` when its client
+  goes away while the session is still open: stream errors are held from
+  the first line, not only once stdin ends, and the exit stays 0.
 
 ## [3.14.0] - 2026-12-16
 
