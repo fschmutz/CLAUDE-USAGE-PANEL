@@ -8,6 +8,12 @@ semantic versioning.
 
 ### Fixed
 
+- `claudectl account login NAME` no longer fails at once with "button
+  missing" when claude.ai shows Cloudflare's "Performing security
+  verification" page before Authorize. The check is the human's step: said
+  once, never touched, waited on in NAME's Chrome until `--wait` runs out,
+  then the Authorize click goes on as usual; a wait that ends on it is named
+  "Cloudflare check not passed".
 - An update that keeps the launcher in front of one of our hooks or the
   status line copies that launcher as written: a path holding `$&`, `$$` or
   `$'` was read as a replacement pattern and written back altered.

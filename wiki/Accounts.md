@@ -345,7 +345,7 @@ the login). A Chrome of NAME that was already running is left alone. A code
 page instead of the redirect has its one-time code handed to the CLI's stdin,
 never printed. A failure names its step: page not loaded, signed out, button
 missing, Authorize stayed disabled, click with no redirect (with what the page
-says), callback refused.
+says), Cloudflare check not passed, callback refused.
 
 Why the window must have focus: claude.ai keeps Authorize disabled until its
 window has held focus for 700 ms, and disables it again on blur. A window a
@@ -353,11 +353,15 @@ background process opens on GNOME Wayland gets no focus, so the button stays
 greyed and a first click only focuses the window (measured 2026-11-22; the
 CLI itself was alive, listening on 127.0.0.1, redirect_uri localhost).
 
-Two steps stay a human's, and the command says so and keeps waiting: the
+Three steps stay a human's, and the command says so and keeps waiting: the
 click when NAME's Chrome was already open without DevTools (click inside the
-window, then Authorize), and the hCaptcha challenge claude.ai answers a
-DevTools click with (measured 2026-11-22: every time, `navigator.webdriver`
-being true there). The challenge is never touched by the command. NAME's Chrome must hold a claude.ai
+window, then Authorize), a Cloudflare "Performing security verification" page
+claude.ai may show before Authorize (seen 2026-12-18; tick the check in that
+window or let it pass, and the click goes on by itself; still up when `--wait`
+runs out, the login fails as "Cloudflare check not passed"), and the hCaptcha
+challenge claude.ai answers a DevTools click with (measured 2026-11-22: every
+time, `navigator.webdriver` being true there). Neither check is ever touched
+by the command. NAME's Chrome must hold a claude.ai
 session first (a live `sessionKey` cookie, read by name and date only from a
 copy of the profile's cookie store); signed out, the command stops at once and
 names the sign-in step instead of waiting. The page opens alone

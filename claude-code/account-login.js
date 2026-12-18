@@ -29,11 +29,13 @@
 //   stdin is ours: a code page's one-time code is written there, never
 //   printed. It has a deadline (--wait, default 600 s) and is killed past it.
 // - A driver step that fails stops the child at once, and the error names the
-//   step. Two steps are handed to the human (onManual says which) while the
+//   step. Three steps are handed to the human (onManual says which) while the
 //   wait goes on: the click, when NAME's Chrome was already open without
-//   DevTools, and the hCaptcha challenge claude.ai answers a DevTools click
-//   with (measured: every time, navigator.webdriver being true) - never
-//   touched here.
+//   DevTools, the hCaptcha challenge claude.ai answers a DevTools click with
+//   (measured: every time, navigator.webdriver being true), and a Cloudflare
+//   check on the way (said once; the driver waits for it, --wait the only
+//   deadline; a wait that runs out on it is named "Cloudflare check not
+//   passed") - none ever touched here.
 // - A Chrome this login started (with its DevTools port) is closed at the
 //   end: the port must not outlive the login.
 // - A profile whose Chrome holds no claude.ai session (no live `sessionKey`
@@ -202,6 +204,8 @@ export function openAccountLogin(io = {}) {
       let exited = false;
       run.done.then(() => { exited = true; }, () => { exited = true; });
       let stepError = null;
+      let onCheck = false; // a Cloudflare check stands now
+      let saidCheck = false; // its line is printed once per login
       const driving = (async () => {
         const url = await authorizeUrl(urlFile, () => exited, io.authorizeTimeouts?.url);
         if (!url) {
@@ -209,7 +213,15 @@ export function openAccountLogin(io = {}) {
           return;
         }
         const r = await clickAuthorize({profileDir, authorizeUrl: url, stopped: () => exited, io, since: startedAt,
-          timeouts: io.authorizeTimeouts, onCode: (code) => run.child.stdin?.write(`${code}\n`)});
+          timeouts: io.authorizeTimeouts,
+          onCode: (code) => run.child.stdin?.write(`${code}\n`),
+          onHuman: (why) => {
+            onCheck = why !== null;
+            if (why && !saidCheck) {
+              saidCheck = true;
+              onManual(p, why);
+            }
+          }});
         if (r.manual) onManual(p, r.manual);
       })().catch(async (e) => {
         stepError = e;
@@ -223,7 +235,10 @@ export function openAccountLogin(io = {}) {
       const why = browserError(errFile);
       const tail = why ? ` (Chrome did not open: ${why})` : '';
       if (r.interrupted) throw Object.assign(new Error(`${p.name}: interrupted, nothing saved`), {interrupted: true});
-      if (r.timedOut) throw new Error(`${p.name}: no Authorize within ${waitS}s, nothing saved${tail}`);
+      if (r.timedOut) {
+        throw new Error(`${p.name}: ${onCheck ? 'Cloudflare check not passed' : 'no Authorize'} within ${waitS}s, ` +
+          `nothing saved${tail}`);
+      }
       if (stepError && r.code !== 0) {
         throw new Error(`${p.name}: ${stepError.step ? '' : 'the Authorize click failed: '}${stepError.message}, ` +
           `nothing saved${tail}`);

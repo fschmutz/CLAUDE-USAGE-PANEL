@@ -18,10 +18,15 @@
 // Every failure names its step: page not loaded, signed out, button missing,
 // Authorize stayed disabled, click with no redirect (with the page's
 // notice), bot check (hCaptcha held the click without showing a challenge),
-// callback refused. A visible hCaptcha challenge after the click is
-// never touched: it is for a human, so it is handed over ({manual}) and the
-// CLI keeps waiting for the callback. Measured live 2026-11-22, it opens on
-// every click made through DevTools (navigator.webdriver is true there).
+// Cloudflare check not passed, callback refused. A visible hCaptcha challenge
+// after the click is never touched: it is for a human, so it is handed over
+// ({manual}) and the CLI keeps waiting for the callback. Measured live
+// 2026-11-22, it opens on every click made through DevTools
+// (navigator.webdriver is true there). Cloudflare's "Performing security
+// verification" interstitial BEFORE the button (seen live 2026-12-18, on the
+// authorize URL itself) is the human's step too: said (onHuman), never
+// touched, and waited on inside the probe, its time kept off every step
+// deadline; only the caller's --wait (stopped()) ends it.
 // No URL query is ever put in a message: it carries the state, and on a code
 // page the code itself.
 
@@ -45,7 +50,10 @@ const PROBE = `(() => {
     && /frame=challenge/.test(f.src) && f.getBoundingClientRect().width > 300);
   const challenge = !frame ? null : (!frame.checkVisibility
     || frame.checkVisibility({opacityProperty: true, visibilityProperty: true})) ? 'shown' : 'held';
-  return {href: location.href, focus: document.hasFocus(), challenge,
+  // Cloudflare's interstitial only, never a Turnstile widget or a
+  // bot-management script an ordinary page may carry
+  const cf = !!(window._cf_chl_opt || document.querySelector('#challenge-form, #challenge-stage'));
+  return {href: location.href, title: document.title, cf, focus: document.hasFocus(), challenge,
     button: b ? {disabled: b.disabled || b.getAttribute('aria-disabled') === 'true',
       busy: b.getAttribute('aria-busy') === 'true', x: r.x + r.width / 2, y: r.y + r.height / 2,
       visible: r.width > 0 && r.height > 0} : null,
@@ -75,10 +83,19 @@ function anthropicPage(u) {
     || u.hostname.endsWith(`.${h}`));
 }
 
-/** Where a page stands, from one probe: loading | signed-out | no-button |
- *  disabled | ready | callback | code | error-page. `code` only for a code
- *  page answering OUR state; `code` and the consent steps only on
- *  claude.ai / claude.com. */
+/** Cloudflare's interstitial, from one probe: its markers, its "Just a
+ *  moment..." title, or its own words. Any one is enough; none is required
+ *  (only the words were seen live). */
+const CF_WORDS = /performing security verification|verify you are human|checking (if the site connection is secure|your browser)/i;
+function cloudflareCheck(probe) {
+  return probe.cf === true || /^just a moment/i.test(probe.title ?? '') || CF_WORDS.test(probe.text ?? '');
+}
+
+/** Where a page stands, from one probe: loading | signed-out | cloudflare |
+ *  no-button | disabled | ready | callback | code | error-page. `code` only
+ *  for a code page answering OUR state; `code`, `cloudflare` and the consent
+ *  steps only on claude.ai / claude.com, `cloudflare` never over a visible
+ *  Authorize. */
 export function authorizeStep(probe, state) {
   if (!probe || typeof probe.href !== 'string') return 'loading';
   if (probe.href.startsWith('chrome-error://')) return 'error-page';
@@ -88,6 +105,7 @@ export function authorizeStep(probe, state) {
   if (!anthropicPage(u)) return 'loading';
   if (/\/oauth\/code\/callback\/?$/.test(u.pathname) && u.searchParams.get('code')
     && u.searchParams.get('state') === state) return 'code';
+  if (!probe.button?.visible && cloudflareCheck(probe)) return 'cloudflare';
   if (/^\/(login|magic-link)(\/|$)/.test(u.pathname)) return 'signed-out';
   // claude.com/cai/oauth/authorize only redirects to the consent page
   if (/\/oauth\/authorize\/?$/.test(u.pathname) && !u.pathname.startsWith('/cai/')) {
@@ -119,6 +137,9 @@ export function pageSays(probe) {
   return said ? `: "${said.slice(0, 240)}"` : '';
 }
 
+const CF_HUMAN = 'Cloudflare check: claude.ai shows its security verification in that Chrome window ' +
+  '- tick the check there, or wait for it to pass; the login goes on by itself';
+
 const stepError = (msg) => Object.assign(new Error(msg), {step: true});
 /** A failure after the click: the consent may still land, so the caller
  *  gives the CLI a grace period before stopping it. */
@@ -131,10 +152,12 @@ const afterClick = (msg) => Object.assign(stepError(msg), {afterClick: true});
  * DevTools port answering for our page (it was already open without one: the
  * caller waits for a human click). Throws a step error otherwise. `stopped()`
  * true ends it early (the CLI exited): resolves {stopped: true}. `onCode` gets
- * the one-time code of a code page.
+ * the one-time code of a code page. `onHuman(why)` is told each time a
+ * Cloudflare check comes up, `onHuman(null)` each time it is gone: the drive
+ * waits for it meanwhile, its deadlines paused.
  */
 export async function clickAuthorize({profileDir, authorizeUrl, stopped = () => false, onCode = () => {},
-  io = {}, timeouts = {}, since = 0}) {
+  onHuman = () => {}, io = {}, timeouts = {}, since = 0}) {
   const t = {...TIMEOUTS, ...timeouts};
   const dev = {port: devtoolsPort, targets: pageTargets, connect: cdpConnect, ...io.devtools};
   const now = io.clock ?? Date.now;
@@ -163,17 +186,43 @@ export async function clickAuthorize({profileDir, authorizeUrl, stopped = () => 
   async function drive(p) {
     let last = null;
     let step = 'loading';
-    const probe = async () => {
+    let held = 0; // time on the human's Cloudflare check: off every step deadline
+    const clock = () => now() - held;
+    let lastFront = 0;
+    const front = async () => {
+      if (last && !last.focus && now() - lastFront > 2000) {
+        lastFront = now();
+        await p.send('Page.bringToFront').catch(() => {});
+      }
+    };
+    const read = async () => {
       try {
         last = await p.evaluate(PROBE);
       } catch {
         last = null; // a navigation in flight
       }
       step = authorizeStep(last, state);
+    };
+    // Where the page stands. A Cloudflare check is waited through here,
+    // never touched (the window only brought to the front so the human sees
+    // it), until it is gone or the CLI is: the step after it is returned.
+    const probe = async () => {
+      await read();
+      if (step !== 'cloudflare') return step;
+      const from = now();
+      onHuman(CF_HUMAN);
+      // a probe lost to the check's own reload is still the check
+      while ((step === 'cloudflare' || last === null) && !stopped()) {
+        await front();
+        await sleep(t.poll);
+        await read();
+      }
+      held += now() - from;
+      if (!stopped()) onHuman(null); // gone; a CLI gone leaves it standing
       return step;
     };
     // 2. the authorize page, loaded and signed in
-    for (const end = now() + t.load; ; await sleep(t.poll)) {
+    for (const end = clock() + t.load; ; await sleep(t.poll)) {
       if (stopped()) return {stopped: true};
       await probe();
       if (step === 'signed-out') {
@@ -183,20 +232,16 @@ export async function clickAuthorize({profileDir, authorizeUrl, stopped = () => 
       if (step === 'error-page') throw stepError(`page not loaded: Chrome shows an error page${pageSays(last)}`);
       if (['no-button', 'disabled', 'ready'].includes(step)) break;
       if (step === 'callback' || step === 'code') break; // an earlier consent answered by itself
-      if (now() > end) throw stepError(`page not loaded within ${t.load / 1000}s (last at ${where(last?.href)})`);
+      if (clock() > end) throw stepError(`page not loaded within ${t.load / 1000}s (last at ${where(last?.href)})`);
     }
     // 3. focus, then Authorize enabled
-    let lastFront = 0;
-    for (const end = now() + t.button; step !== 'ready' && step !== 'callback' && step !== 'code';
+    for (const end = clock() + t.button; step !== 'ready' && step !== 'callback' && step !== 'code';
       await sleep(t.poll)) {
       if (stopped()) return {stopped: true};
-      if (last && !last.focus && now() - lastFront > 2000) {
-        lastFront = now();
-        await p.send('Page.bringToFront').catch(() => {});
-      }
+      await front();
       await probe();
       if (step === 'signed-out') throw stepError(`signed out: the page went to ${where(last.href)}`);
-      if (now() > end) {
+      if (clock() > end) {
         if (step === 'no-button') throw stepError(`button missing: no Authorize on ${where(last?.href)}${pageSays(last)}`);
         if (step === 'disabled') {
           throw stepError(`Authorize stayed disabled for ${t.button / 1000}s (window focused: ${last?.focus === true})` +
@@ -207,8 +252,9 @@ export async function clickAuthorize({profileDir, authorizeUrl, stopped = () => 
     }
     // 4. click (a real mouse press at the button's centre), then the redirect
     let clicks = 0;
-    for (const end = now() + t.redirect; ; await sleep(t.poll)) {
+    for (const end = clock() + t.redirect; ; await sleep(t.poll)) {
       if (stopped()) return {stopped: true};
+      if (!clicks) await front(); // a check passed here may leave Authorize to enable again
       if (step === 'callback') return {via: 'callback'};
       // the CLI's success page (or any page past the consent) once clicked
       if (clicks && last && step === 'loading') return {via: 'callback'};
@@ -234,7 +280,7 @@ export async function clickAuthorize({profileDir, authorizeUrl, stopped = () => 
           clicks += 1;
         }
       }
-      if (now() > end) {
+      if (clock() > end) {
         if (clicks && last?.challenge === 'held') {
           throw afterClick('bot check: claude.ai\'s hCaptcha held the Authorize click without showing a challenge ' +
             '(it engages on a click made through DevTools)');

@@ -431,6 +431,120 @@ test('authorize-click: no DevTools port for our page, or a bot check, is handed 
   assert.equal(bot.log.filter((l) => l.endsWith('mouseReleased@400,600')).length, 1, 'the challenge is never clicked');
 });
 
+// claude.ai's Cloudflare interstitial, as it sits on the authorize URL: no
+// button, the check's own words. The human's step, never touched here.
+const CF_PAGE = {button: null, title: 'Just a moment...',
+  text: 'claude.ai Performing security verification This website uses a security service to protect against malicious bots.'};
+const passCheck = (f, afterMs) => setTimeout(() => Object.assign(f.pg, {title: 'Claude', text: 'Claude Code would like to connect',
+  button: {disabled: false, busy: false, x: 400, y: 600, visible: true}}), afterMs);
+
+test('authorizeStep: a Cloudflare check is its own step, on claude.ai / claude.com only, never over a visible button', () => {
+  const button = {disabled: false, busy: false, visible: true};
+  const cases = [
+    [{href: AUTHORIZE, button: null, title: 'Just a moment...'}, 'cloudflare'],
+    [{href: AUTHORIZE, button: null, text: 'claude.ai Performing security verification This website'}, 'cloudflare'],
+    [{href: AUTHORIZE, button: null, text: 'Verify you are human by completing the action below.'}, 'cloudflare'],
+    [{href: AUTHORIZE, button: null, cf: true}, 'cloudflare'],
+    [{href: `https://claude.com/cai/oauth/authorize?state=${STATE}`, cf: true}, 'cloudflare'],
+    [{href: 'https://claude.ai/login?returnTo=x', title: 'Just a moment...'}, 'cloudflare'],
+    [{href: AUTHORIZE, button, title: 'Just a moment...'}, 'ready'],
+    [{href: AUTHORIZE, button: null, text: 'Your organization does not allow Claude Code'}, 'no-button'],
+    [{href: `https://evil.example/oauth/authorize?state=${STATE}`, cf: true, title: 'Just a moment...'}, 'loading'],
+  ];
+  for (const [probe, want] of cases) assert.equal(authorizeStep(probe, STATE), want, JSON.stringify(probe));
+});
+
+test('authorize-click: a Cloudflare check before the button is the human\'s step, said once; the wait goes on, then one click', async () => {
+  const f = fakePage({page: CF_PAGE, onFocus: () => {},
+    onClick: (p) => { p.href = 'http://localhost:1234/callback?code=c&state=s'; p.button = null; }});
+  passCheck(f, 700); // past FAST.load + FAST.button: the step deadlines wait for it
+  const said = [];
+  assert.deepEqual(await drive(f, {onHuman: (why) => said.push(why)}), {via: 'callback'});
+  assert.deepEqual(said, ['Cloudflare check: claude.ai shows its security verification in that Chrome window ' +
+    '- tick the check there, or wait for it to pass; the login goes on by itself', null], 'said once, then cleared');
+  assert.deepEqual(f.log.filter((l) => l.startsWith('Input.')), ['Input.dispatchMouseEvent:mouseMoved@400,600',
+    'Input.dispatchMouseEvent:mousePressed@400,600', 'Input.dispatchMouseEvent:mouseReleased@400,600'],
+  'one click, on Authorize; nothing on the check is touched');
+});
+
+test('authorize-click: a Cloudflare check holds no deadline of its own: only the CLI gone ends it; each check said, each pass said', async () => {
+  const f = fakePage({page: CF_PAGE, onFocus: () => {}});
+  let gone = false;
+  setTimeout(() => { gone = true; }, 900); // past FAST.load + FAST.button + FAST.redirect
+  const said = [];
+  assert.deepEqual(await drive(f, {stopped: () => gone, onHuman: (why) => said.push(why && 'check')}), {stopped: true});
+  assert.ok(!f.log.some((l) => l.startsWith('Input.')), 'never clicked');
+  assert.equal(f.log.at(-1), 'close');
+  // a check, a probe lost to its reload, the check again, then the button
+  const g = fakePage({page: CF_PAGE, onFocus: () => {},
+    onClick: (p) => { p.href = 'http://localhost:1234/callback?code=c&state=s'; p.button = null; }});
+  const evaluate = (await g.devtools.connect('ws://x')).evaluate;
+  let lost = 0;
+  const session = await g.devtools.connect('ws://x');
+  session.evaluate = async (expr) => {
+    if (!expr.includes('scrollIntoView') && lost++ === 3) throw new Error('Execution context was destroyed');
+    return evaluate(expr);
+  };
+  setTimeout(() => Object.assign(g.pg, {title: 'Claude', text: 'ok', button: null}), 150);
+  setTimeout(() => Object.assign(g.pg, CF_PAGE), 300);
+  passCheck(g, 450);
+  const seen = [];
+  assert.deepEqual(await drive(g, {onHuman: (why) => seen.push(why && 'check')}), {via: 'callback'});
+  assert.deepEqual(seen, ['check', null, 'check', null], 'a lost probe is still the check; a second check is said again');
+});
+
+test('authorize-click: a Cloudflare check after the click is waited through to the callback, never clicked', async () => {
+  const f = fakePage({onClick: (p) => Object.assign(p, CF_PAGE)});
+  setTimeout(() => Object.assign(f.pg, {href: 'http://localhost:1234/callback?code=c&state=s', title: '', text: ''}), 500);
+  const said = [];
+  assert.deepEqual(await drive(f, {onHuman: (why) => said.push(why && 'check')}), {via: 'callback'});
+  assert.deepEqual(said, ['check', null]);
+  assert.equal(f.log.filter((l) => l.endsWith('mouseReleased@400,600')).length, 1);
+});
+
+test('login: a Cloudflare check before Authorize is waited on, said once, then NAME is saved', async () => {
+  const t = setup({env: {MODE: 'click'}});
+  const f = fakePage({page: CF_PAGE, onFocus: () => {}, onClick: (p) => {
+    fs.writeFileSync(`${t.io.env.REPORT}.clicked`, '');
+    p.href = 'http://localhost:1234/callback?code=c&state=s';
+  }});
+  passCheck(f, 800);
+  t.io.devtools = f.devtools;
+  t.io.authorizeTimeouts = FAST;
+  const manual = [];
+  const r = await t.login({}, {waitS: 20, onManual: (p, why) => manual.push([p.name, why])});
+  assert.equal(r.tokenState, 'valid');
+  assert.equal(manual.length, 1);
+  assert.match(manual[0][1], /^Cloudflare check: /);
+  assert.deepEqual(t.left(), []);
+});
+
+test('login: a Cloudflare check still up at --wait is named as the step, after the whole wait; nothing saved', async () => {
+  const t = setup({env: {MODE: 'hang'}});
+  t.io.devtools = fakePage({page: CF_PAGE, onFocus: () => {}}).devtools;
+  t.io.authorizeTimeouts = FAST;
+  const file = path.join(t.s.dir, 'PERSO.json');
+  const before = fs.readFileSync(file, 'utf8');
+  const started = Date.now();
+  await assert.rejects(t.login({}, {waitS: 2}), /^Error: PERSO: Cloudflare check not passed within 2s, nothing saved$/);
+  assert.ok(Date.now() - started >= 1900, 'the CLI was not stopped before --wait');
+  assert.equal(fs.readFileSync(file, 'utf8'), before);
+  assert.deepEqual(t.left(), []);
+});
+
+test('login: a second Cloudflare check still up at --wait is named too; its line printed once', async () => {
+  const t = setup({env: {MODE: 'hang'}});
+  const f = fakePage({page: CF_PAGE, onFocus: () => {}});
+  setTimeout(() => Object.assign(f.pg, {title: 'Claude', text: 'Claude Code would like to connect', button: null}), 400);
+  setTimeout(() => Object.assign(f.pg, CF_PAGE), 600);
+  t.io.devtools = f.devtools;
+  t.io.authorizeTimeouts = {...FAST, button: 5000};
+  const manual = [];
+  await assert.rejects(t.login({}, {waitS: 2, onManual: (p, why) => manual.push(why)}),
+    /^Error: PERSO: Cloudflare check not passed within 2s, nothing saved$/);
+  assert.equal(manual.length, 1);
+});
+
 test('login: no click by hand - the driver clicks, the CLI\'s callback lands, NAME is saved', async () => {
   const t = setup({env: {MODE: 'click'}});
   const f = fakePage({onClick: (p) => {
