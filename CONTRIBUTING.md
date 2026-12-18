@@ -33,7 +33,7 @@ read-only); a write is declared on the one job that needs it -
 If you open the PR from a fork, a maintainer has to approve the first CI run;
 after that your PRs run automatically. Push with an email that is registered on
 your GitHub account, otherwise the commit counts as unattributed and needs an
-extra approval. Full details: the [CI](https://github.com/fschmutz/claude-usage-panel/wiki/CI)
+extra approval. Full details: the [CI](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki/CI)
 wiki page.
 
 ## Layout
@@ -70,7 +70,7 @@ wiki page.
 └── install.sh               # unified installer (gnome · statusline · mcp · cli · macos · autoupdate · sessionping)
 ```
 
-See the [Architecture](https://github.com/fschmutz/claude-usage-panel/wiki/Architecture)
+See the [Architecture](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki/Architecture)
 wiki page. The normalization contract has two copies, one per language:
 `lib/pure/usage.js` (the GNOME extension reaches it through the `lib/pure.js`
 barrel; the status line, the MCP server, `claudectl` and `linux/usage-bar.mjs`

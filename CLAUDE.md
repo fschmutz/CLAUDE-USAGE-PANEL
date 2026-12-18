@@ -9,7 +9,7 @@ Anthropic usage endpoint: a **GNOME Shell extension**, a **macOS SwiftUI menu-ba
 app**, a **Node status line** for under the Claude Code prompt, and an **MCP
 server** (`mcp/server.js`) exposing a `get_usage` tool to Claude Code / Cursor
 (installable as a Claude Code plugin from `.claude-plugin/marketplace.json` +
-`plugin/`, or via `npx -y github:fschmutz/claude-usage-panel` - package.json has
+`plugin/`, or via `npx -y github:fschmutz/CLAUDE-USAGE-PANEL` - package.json has
 a `bin` entry). All read a locally-stored OAuth token read-only and render the
 same `limits[]` data. An optional Cursor team-spend section is available in the
 two desktop clients. `linux/usage-bar.mjs` is a one-line printer for
@@ -41,7 +41,7 @@ node scripts/check-deps.mjs freshness  # every pin vs upstream; exceptions in .g
 node scripts/check-deps.mjs audit      # OSV for direct pins + npm audit of every .github/<tool> tree
 
 # Install - one unified entrypoint for all clients (also reachable with
-# curl -fsSL https://fschmutz.github.io/claude-usage-panel/install | bash [-s -- target…])
+# curl -fsSL https://fschmutz.github.io/CLAUDE-USAGE-PANEL/install | bash [-s -- target…])
 ./install.sh                 # auto-detect OS → install the sensible set
 ./install.sh gnome           # GNOME extension only → then log out/in (Wayland)
 ./install.sh statusline      # status line → merges into ~/.claude/settings.json

@@ -6,13 +6,13 @@ fast-forwards to a newer tag) and auto-detects your OS to install the sensible
 set:
 
 ```bash
-curl -fsSL https://fschmutz.github.io/claude-usage-panel/install | bash
+curl -fsSL https://fschmutz.github.io/CLAUDE-USAGE-PANEL/install | bash
 ```
 
 Pass targets and flags through with `bash -s -- …`:
 
 ```bash
-curl -fsSL https://fschmutz.github.io/claude-usage-panel/install | bash -s -- statusline mcp
+curl -fsSL https://fschmutz.github.io/CLAUDE-USAGE-PANEL/install | bash -s -- statusline mcp
 ```
 
 Or from a clone: one `install.sh` at the repo root installs, updates, and
@@ -58,7 +58,7 @@ gnome-extensions info claude-usage-panel@fschmutz.github.io   # State: ACTIVE
 ### From a packaged release
 
 Download the `…shell-extension.zip` asset (not "Source code") from the
-[latest release](https://github.com/fschmutz/claude-usage-panel/releases/latest):
+[latest release](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/releases/latest):
 
 ```bash
 gnome-extensions install --force claude-usage-panel@fschmutz.github.io.shell-extension.zip
@@ -102,11 +102,11 @@ The `get_usage` and `waiting` tools also install without touching the repo:
 
 ```bash
 # Claude Code plugin (inside a session)
-/plugin marketplace add fschmutz/claude-usage-panel
+/plugin marketplace add fschmutz/CLAUDE-USAGE-PANEL
 /plugin install usage-panel@claude-usage-panel
 
 # or one CLI line (the unpinned spec tracks main; append #vX.Y.Z for one release)
-claude mcp add claude-usage -- npx -y github:fschmutz/claude-usage-panel#v3.14.0
+claude mcp add claude-usage -- npx -y github:fschmutz/CLAUDE-USAGE-PANEL#v3.14.0
 
 # Cursor: click "Add to Cursor" on the landing page
 ```

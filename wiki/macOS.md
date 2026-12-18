@@ -72,6 +72,6 @@ removes it; `./install.sh --uninstall autoupdate` stops the daily check.
 
 ## Signing / notarization
 
-See [PUBLISHING.md](https://github.com/fschmutz/claude-usage-panel/blob/main/PUBLISHING.md)
+See [PUBLISHING.md](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/blob/main/PUBLISHING.md)
 for Developer ID signing, `notarytool`, and how the cask
 (`Casks/claude-usage-panel.rb`) is pinned to each release.

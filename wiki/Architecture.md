@@ -368,7 +368,7 @@ from what Claude Code pipes on stdin / hands a mod - no credentials, no network.
 ## Quality
 
 `pre-commit` runs locally and in CI on every push (the `lint` job). The hook list lives in
-[`.pre-commit-config.yaml`](https://github.com/fschmutz/claude-usage-panel/blob/main/.pre-commit-config.yaml);
+[`.pre-commit-config.yaml`](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/blob/main/.pre-commit-config.yaml);
 beyond the file-hygiene set it runs `gitleaks`, `private-names` + `private-names-message`,
 `eslint`, `shellcheck`, `shfmt`, `markdownlint`, `actionlint`, `zizmor`, `no-em-dash`,
 `swift-format`, `footer-pure-sync` (the footer's lib/pure copies), `check-versions`, `file-size`
@@ -376,7 +376,7 @@ beyond the file-hygiene set it runs `gitleaks`, `private-names` + `private-names
 (unused files, exports and dependencies; `knip.jsonc`).
 The attribution guard is not a hook - it needs the pull request - but it belongs to the same
 set: `scripts/attribution-guard.sh` fails a commit author, committer or `Co-authored-by:`
-trailer that [`.github/attribution-allow.txt`](https://github.com/fschmutz/claude-usage-panel/blob/main/.github/attribution-allow.txt)
+trailer that [`.github/attribution-allow.txt`](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/blob/main/.github/attribution-allow.txt)
 does not name, and an assistant footer in a commit message or in the pull request body. It is
 copied byte for byte from the shared template repository, with
 `scripts/tests/attribution-guard-test.sh` + `scripts/tests/fixtures/` as its suite; fix a rule

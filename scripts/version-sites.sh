@@ -25,12 +25,12 @@ VERSION_SITES=(
     ".claude-plugin/marketplace.json|json|version"
     "mcp/server.js|jsconst|VERSION"
     "Casks/claude-usage-panel.rb|cask|version"
-    "plugin/.mcp.json|npxref|github:fschmutz/claude-usage-panel"
-    "README.md|npxpin|github:fschmutz/claude-usage-panel"
-    "mcp/README.md|npxpin|github:fschmutz/claude-usage-panel"
-    "docs/index.html|npxpin|github:fschmutz/claude-usage-panel"
-    "wiki/Installation.md|npxpin|github:fschmutz/claude-usage-panel"
-    "wiki/MCP-Tool.md|npxpin|github:fschmutz/claude-usage-panel"
+    "plugin/.mcp.json|npxref|github:fschmutz/CLAUDE-USAGE-PANEL"
+    "README.md|npxpin|github:fschmutz/CLAUDE-USAGE-PANEL"
+    "mcp/README.md|npxpin|github:fschmutz/CLAUDE-USAGE-PANEL"
+    "docs/index.html|npxpin|github:fschmutz/CLAUDE-USAGE-PANEL"
+    "wiki/Installation.md|npxpin|github:fschmutz/CLAUDE-USAGE-PANEL"
+    "wiki/MCP-Tool.md|npxpin|github:fschmutz/CLAUDE-USAGE-PANEL"
 )
 
 # Print the version at one site (empty when the pattern is not found).

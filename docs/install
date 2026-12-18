@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # One-line installer for Claude Usage Panel:
 #
-#   curl -fsSL https://fschmutz.github.io/claude-usage-panel/install | bash
-#   curl -fsSL https://fschmutz.github.io/claude-usage-panel/install | bash -s -- statusline mcp
+#   curl -fsSL https://fschmutz.github.io/CLAUDE-USAGE-PANEL/install | bash
+#   curl -fsSL https://fschmutz.github.io/CLAUDE-USAGE-PANEL/install | bash -s -- statusline mcp
 #
 # Clones the repo into ~/.local/share/claude-usage-panel (or updates the
 # checkout already there) at the newest RELEASED vX.Y.Z tag, then hands off to
@@ -23,7 +23,7 @@
 # defines nothing it could half-run, and a cut inside that line is refused.
 set -euo pipefail
 
-REPO="${CLAUDE_USAGE_PANEL_REPO:-https://github.com/fschmutz/claude-usage-panel.git}"
+REPO="${CLAUDE_USAGE_PANEL_REPO:-https://github.com/fschmutz/CLAUDE-USAGE-PANEL.git}"
 DIR="${CLAUDE_USAGE_PANEL_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/claude-usage-panel}"
 
 # >>> release_published - byte-identical in docs/install, which cannot source

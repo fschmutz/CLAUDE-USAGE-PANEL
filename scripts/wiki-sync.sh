@@ -11,7 +11,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-WIKI_URL="${WIKI_URL:-https://github.com/fschmutz/claude-usage-panel.wiki.git}"
+WIKI_URL="${WIKI_URL:-https://github.com/fschmutz/CLAUDE-USAGE-PANEL.wiki.git}"
 
 if [ ! -d "$ROOT/wiki" ]; then
     echo "wiki-sync: no wiki/ directory in $ROOT" >&2

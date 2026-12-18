@@ -99,7 +99,7 @@ _footer_marketplace_path() { # CLAUDE
 # The steps for someone whose settings.json we will not edit.
 _footer_manual_steps() {
     echo "  To install the footer by hand (Claude Code edits the file the link points to):"
-    echo "    claude plugin marketplace add fschmutz/claude-usage-panel"
+    echo "    claude plugin marketplace add fschmutz/CLAUDE-USAGE-PANEL"
     echo "    claude plugin install $FOOTER_PUBLIC_PLUGIN --scope user"
     echo "  then, to replace the status line with it, drop the \"statusLine\" key from that file."
 }

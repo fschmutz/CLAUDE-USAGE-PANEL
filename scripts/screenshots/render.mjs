@@ -239,7 +239,7 @@ ${(() => {
     return chip;
   }).join('\n');
 })()}
-<text x="72" y="580" font-size="24" fill="#8f897e" ${FONT}>github.com/fschmutz/claude-usage-panel</text>
+<text x="72" y="580" font-size="24" fill="#8f897e" ${FONT}>github.com/fschmutz/CLAUDE-USAGE-PANEL</text>
 </svg>
 `;
 

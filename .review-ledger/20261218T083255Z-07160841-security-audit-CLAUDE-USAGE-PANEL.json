@@ -1,0 +1,52 @@
+{
+ "ts": "2026-12-18T08:32:55Z",
+ "skill": "security-audit",
+ "session": "07160841-b59a-4670-86db-2a4cb1d2ef19",
+ "verdict": "clean",
+ "findings_open": 0,
+ "report": "/tmp/claude-1000/s/617222234303/scratchpad/security-audit-range.md",
+ "reason": "",
+ "fallback": false,
+ "repos": [
+  {
+   "repo": "CLAUDE-USAGE-PANEL",
+   "remote": "git@github.com:fschmutz/CLAUDE-USAGE-PANEL.git",
+   "from": "bf421620b4b4476a3d30acbcc5edfaa3aa0a6190",
+   "to": "ca4033496499f2037f1f3c9f647ca8642db60a8b",
+   "commits": [
+    {
+     "sha": "bb4dae6fdfabc191ebed8b39a2d98e8bbf768599",
+     "patch_id": "12ccc32f8ac60147a4caebaf2839a1202ae04e5d"
+    },
+    {
+     "sha": "7d765d8b738e3ac7c6135c9d6f9b7e2e150a82bc",
+     "patch_id": "205cf1d8e9a18b156bd0aa3ab3c4c6c696379add"
+    },
+    {
+     "sha": "3e9d58f5cb090790330e58ee07e30d59c6f1993d",
+     "patch_id": "3b71e318fd48e53d21ff35bdcccb7f554bc6ace5"
+    },
+    {
+     "sha": "4a18d8a7029b79a393a0f1c76d94be82dbe56566",
+     "patch_id": "8c92cef2ed17d7d0b1374826cbcc47563e6cee80"
+    },
+    {
+     "sha": "cb4481b716039c875bd0aa470f82f25470de5276",
+     "patch_id": "9a6f8c523fc9a59a054b025ee7e46e0e9aac87a0"
+    },
+    {
+     "sha": "ed4d55ace5e0a63d3831c85dac272e3f53e7c35b",
+     "patch_id": "7d25d9e2cd95b6b26b495a5e9d87fd6faf969d2b"
+    },
+    {
+     "sha": "fc1640c79a2c722c80993fdaa8fe2d7748600ad0",
+     "patch_id": "0a59a2ec2967994c895e5829318c09de77635f3d"
+    },
+    {
+     "sha": "ca4033496499f2037f1f3c9f647ca8642db60a8b",
+     "patch_id": "8b0f57c764cae78b58d16cf6081004a06fa09533"
+    }
+   ]
+  }
+ ]
+}

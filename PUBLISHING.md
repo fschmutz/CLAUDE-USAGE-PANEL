@@ -176,7 +176,7 @@ scripts/make-cask.sh v2.1.2 /path/to/zip     # or checksums a local one
 ```
 
 The pinned asset also installs with no tap:
-`brew install --cask https://github.com/fschmutz/claude-usage-panel/releases/latest/download/claude-usage-panel.rb`.
+`brew install --cask https://github.com/fschmutz/CLAUDE-USAGE-PANEL/releases/latest/download/claude-usage-panel.rb`.
 Without the Developer ID secrets above
 the app is only ad-hoc signed, so Gatekeeper still warns on first launch and
 the cask says so in its caveats - a cask cannot notarize anything; notarizing

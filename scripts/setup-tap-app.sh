@@ -22,7 +22,7 @@
 # after step 1 resumes at the install page.
 set -euo pipefail
 
-REPO="fschmutz/claude-usage-panel"
+REPO="fschmutz/CLAUDE-USAGE-PANEL"
 TAP_REPO="homebrew-tap"
 APP_NAME="${TAP_APP_NAME:-fschmutz-tap-publisher}"
 CHECK_WORKFLOW="tap-check.yml"

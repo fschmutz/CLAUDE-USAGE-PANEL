@@ -15,7 +15,7 @@ Requires GNOME Shell 45–51.
 ## Install
 
 ```bash
-curl -fsSL https://fschmutz.github.io/claude-usage-panel/install | bash -s -- gnome
+curl -fsSL https://fschmutz.github.io/CLAUDE-USAGE-PANEL/install | bash -s -- gnome
 ```
 
 or from a checkout: `./install.sh gnome`. Either way the installer copies the

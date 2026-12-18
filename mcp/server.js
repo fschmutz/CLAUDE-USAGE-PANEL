@@ -16,7 +16,7 @@
 import {warehouseAccount} from '../claude-usage-panel@fschmutz.github.io/lib/pure/warehouse.js';
 import {openStore} from '../claude-code/accounts.js';
 import {openCodexStore} from '../claude-code/codex.js';
-import {exitDrained} from '../claude-code/exit.js';
+import {exitDrained, holdErrors} from '../claude-code/exit.js';
 import {isMain} from '../claude-code/is-main.js';
 import {liveLoginUsage} from '../claude-code/login-usage.js';
 import {withPace} from '../claude-code/pace.js';
@@ -154,18 +154,25 @@ class RpcError extends Error {
   }
 }
 
+/** stdin errors that mean the client left, as EPIPE does for stdout. */
+const CLIENT_GONE = new Set(['ECONNRESET', 'EIO']);
+
 function reply(id, body) {
   process.stdout.write(`${JSON.stringify({jsonrpc: '2.0', id, ...body})}\n`);
 }
 
 export function main() {
+  // A client gone mid-session is an EPIPE on the next reply; held here, it is
+  // reported by exitDrained at EOF instead of crashing the server.
+  holdErrors();
   let buffer = '';
   // In-flight request count: on stdin EOF we must let pending async work
   // (a tools/call mid-fetch) answer before exiting, not die mid-request.
   let pending = 0;
   let ended = false;
+  let code = 0;
   const maybeExit = () => {
-    if (ended && pending === 0) exitDrained(0);
+    if (ended && pending === 0) exitDrained(code);
   };
   process.stdin.setEncoding('utf8');
   process.stdin.on('data', chunk => {
@@ -207,9 +214,17 @@ export function main() {
         });
     }
   });
-  process.stdin.on('end', () => {
+  // A broken stdin is an end, not an unhandled crash. ECONNRESET (socket
+  // stdio) or EIO (a torn-down pty) is the client gone, exit 0 like EOF; any
+  // other read fault still ends in 1 for whoever watches the exit code.
+  const end = () => {
     ended = true;
     maybeExit();
+  };
+  process.stdin.on('end', end);
+  process.stdin.on('error', (e) => {
+    if (!CLIENT_GONE.has(e?.code)) code = 1;
+    end();
   });
 }
 

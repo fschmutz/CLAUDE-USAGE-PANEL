@@ -15,10 +15,10 @@ cask "claude-usage-panel" do
   version "3.14.0"
   sha256 :no_check
 
-  url "https://github.com/fschmutz/claude-usage-panel/releases/download/v#{version}/ClaudeUsagePanel-macos.zip"
+  url "https://github.com/fschmutz/CLAUDE-USAGE-PANEL/releases/download/v#{version}/ClaudeUsagePanel-macos.zip"
   name "Claude Usage Panel"
   desc "Menu-bar panel for Claude Code plan usage"
-  homepage "https://github.com/fschmutz/claude-usage-panel"
+  homepage "https://github.com/fschmutz/CLAUDE-USAGE-PANEL"
 
   # LSMinimumSystemVersion 13.0 and Package.swift's `.macOS(.v13)`.
   depends_on macos: ">= :ventura"

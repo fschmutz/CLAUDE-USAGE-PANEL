@@ -39,7 +39,7 @@ recorded when the API last returned them - every card carrying
 `provenance: "estimated"` (pinned to that constant in the schema) and a
 `capturedAt` - and answers `available: false` with a reason rather than a zero
 when there is nothing usable to report. See
-[wiki/Codex](https://github.com/fschmutz/claude-usage-panel/wiki/Codex).
+[wiki/Codex](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki/Codex).
 
 ## Install
 
@@ -50,15 +50,15 @@ Pick whichever fits - all four register the exact same server:
 ./install.sh mcp
 
 # 2. Claude Code plugin (inside a Claude Code session)
-/plugin marketplace add fschmutz/claude-usage-panel
+/plugin marketplace add fschmutz/CLAUDE-USAGE-PANEL
 /plugin install usage-panel@claude-usage-panel
 
 # 3. Claude Code CLI, straight from GitHub - no clone needed. The unpinned
 #    spec tracks main; append #vX.Y.Z to run one release, as the plugin does.
-claude mcp add claude-usage -- npx -y github:fschmutz/claude-usage-panel#v3.14.0
+claude mcp add claude-usage -- npx -y github:fschmutz/CLAUDE-USAGE-PANEL#v3.14.0
 
-# 4. Cursor: click "Add to Cursor" on https://fschmutz.github.io/claude-usage-panel/
-#    (or add {"command": "npx", "args": ["-y", "github:fschmutz/claude-usage-panel#v3.14.0"]}
+# 4. Cursor: click "Add to Cursor" on https://fschmutz.github.io/CLAUDE-USAGE-PANEL/
+#    (or add {"command": "npx", "args": ["-y", "github:fschmutz/CLAUDE-USAGE-PANEL#v3.14.0"]}
 #     under mcpServers in ~/.cursor/mcp.json)
 ```
 
@@ -93,7 +93,7 @@ Four more tools manage the saved logins: `list_accounts` (every saved login with
 usage and whether it is active), `save_account {name}`, `switch_account
 {name}` and `rename_account {from, to}` - so "switch me to PERSO" works in-conversation. What a switch touches,
 and the token refresh behind it, is on the
-[Accounts wiki page](https://github.com/fschmutz/claude-usage-panel/wiki/Accounts).
+[Accounts wiki page](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki/Accounts).
 
 `lastPing` is when a scheduled session ping last opened the 5-hour window
 (`null` if you never set pings up). `sessions` is today's local Claude Code

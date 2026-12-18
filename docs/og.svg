@@ -23,5 +23,5 @@
 <text x="700" y="483" font-size="24" fill="#e8e6e1" font-family="system-ui, -apple-system, sans-serif" font-weight="600">forecasts</text>
 <rect x="877" y="450" width="224" height="52" rx="10" fill="#2a2a27" stroke="#3a3a36"/>
 <text x="897" y="483" font-size="24" fill="#e8e6e1" font-family="system-ui, -apple-system, sans-serif" font-weight="600">Cursor spend</text>
-<text x="72" y="580" font-size="24" fill="#8f897e" font-family="system-ui, -apple-system, sans-serif">github.com/fschmutz/claude-usage-panel</text>
+<text x="72" y="580" font-size="24" fill="#8f897e" font-family="system-ui, -apple-system, sans-serif">github.com/fschmutz/CLAUDE-USAGE-PANEL</text>
 </svg>

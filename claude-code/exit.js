@@ -19,9 +19,18 @@ function drained(stream) {
 /** A reader that left early (`| head -1`) is not a failure of the command. */
 const lost = (e) => e !== null && e.code !== 'EPIPE';
 
-/** A stream error with no listener is a stack trace; drained() reports it. */
-function holdErrors() {
-  for (const stream of [process.stdout, process.stderr]) stream.on('error', () => {});
+const held = new WeakSet();
+
+/** A stream error with no listener is a stack trace; drained() reports it.
+ *  One-shot commands get it through runToExit. A long-lived entry point (the
+ *  MCP server) calls it first thing: its reader can leave long before it
+ *  ends. Idempotent: one listener per stream, however often it is called. */
+export function holdErrors() {
+  for (const stream of [process.stdout, process.stderr]) {
+    if (held.has(stream)) continue;
+    held.add(stream);
+    stream.on('error', () => {});
+  }
 }
 
 /** End the process with `code` after stdout and stderr are written out; a

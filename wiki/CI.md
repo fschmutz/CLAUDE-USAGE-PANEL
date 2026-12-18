@@ -1,7 +1,7 @@
 # CI and the merge process
 
 Everything that gates a change into `main` lives in one workflow,
-[`.github/workflows/ci.yml`](https://github.com/fschmutz/claude-usage-panel/blob/main/.github/workflows/ci.yml),
+[`.github/workflows/ci.yml`](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/blob/main/.github/workflows/ci.yml),
 and is summarized by one check named **`ci-gate`**.
 
 ## The one-required-check rule
@@ -53,7 +53,7 @@ that does not answer is UNKNOWN and fails.
 `attribution guard` runs `scripts/attribution-guard.sh`: the author of record
 is the human who owns the change. It fails a pull request whose commits are
 authored or committed by an address that
-[`.github/attribution-allow.txt`](https://github.com/fschmutz/claude-usage-panel/blob/main/.github/attribution-allow.txt)
+[`.github/attribution-allow.txt`](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/blob/main/.github/attribution-allow.txt)
 does not name, that carry a `Co-authored-by:` trailer naming anyone else, or
 that end in an assistant footer - and the same for the pull request **title and
 body** (the agent body markers, a link to an agent run, an "Open in …" footer,
@@ -91,7 +91,7 @@ The guard reads the commits through `repos/:repo/pulls/:number/commits`, so it
 runs on pull requests only; nothing reaches `main` another way. A title and a
 body are editable after the fact, and `ci.yml` does not run on the `edited`
 type, so the separate
-[`attribution-guard.yml`](https://github.com/fschmutz/claude-usage-panel/blob/main/.github/workflows/attribution-guard.yml)
+[`attribution-guard.yml`](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/blob/main/.github/workflows/attribution-guard.yml)
 workflow runs the same two commands on exactly that event, as
 `attribution guard (edited title or body)`, and the script re-reads both fields
 from the API rather than trusting the payload's snapshot of the edit. It is the
@@ -185,7 +185,7 @@ run** the *first* time that person contributes. The policy is
 `first_time_contributors`:
 
 ```bash
-gh api repos/fschmutz/claude-usage-panel/actions/permissions/fork-pr-contributor-approval
+gh api repos/fschmutz/CLAUDE-USAGE-PANEL/actions/permissions/fork-pr-contributor-approval
 ```
 
 This is the setting to keep. A fork PR runs the contributor's own workflow
@@ -203,7 +203,7 @@ Two things to check before approving a first-time run:
    CI. Confirm the person is who the PR says they are:
 
    ```bash
-   gh api repos/fschmutz/claude-usage-panel/pulls/<N>/commits \
+   gh api repos/fschmutz/CLAUDE-USAGE-PANEL/pulls/<N>/commits \
      --jq '.[] | {sha: .sha[0:8], github_user: .author, email: .commit.author.email}'
    ```
 
@@ -238,15 +238,15 @@ reporting**. Compare what the ruleset demands against what actually ran:
 
 ```bash
 # what the ruleset requires
-gh api repos/fschmutz/claude-usage-panel/rules/branches/main \
+gh api repos/fschmutz/CLAUDE-USAGE-PANEL/rules/branches/main \
   --jq '.[] | select(.type=="required_status_checks") | .parameters.required_status_checks'
 
 # what the PR head actually reported
-gh api repos/fschmutz/claude-usage-panel/commits/$(gh pr view <N> --jq .headRefOid --json headRefOid)/check-runs \
+gh api repos/fschmutz/CLAUDE-USAGE-PANEL/commits/$(gh pr view <N> --jq .headRefOid --json headRefOid)/check-runs \
   --jq '.check_runs[] | [.name, .conclusion] | @tsv'
 
 # a workflow GitHub disabled behind your back
-gh api repos/fschmutz/claude-usage-panel/actions/workflows \
+gh api repos/fschmutz/CLAUDE-USAGE-PANEL/actions/workflows \
   --jq '.workflows[] | select(.state != "active") | [.name, .path, .state] | @tsv'
 ```
 

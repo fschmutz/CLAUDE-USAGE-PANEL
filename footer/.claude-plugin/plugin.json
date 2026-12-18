@@ -3,8 +3,8 @@
   "version": "3.14.0",
   "description": "The line under the Claude Code prompt: model, project, branch and agents on the left, context and plan-limit gauges (session, week) flush right, with the clock tick and a burn-rate warning.",
   "author": {"name": "Falco Schmutz"},
-  "homepage": "https://fschmutz.github.io/claude-usage-panel/",
-  "repository": "https://github.com/fschmutz/claude-usage-panel",
+  "homepage": "https://fschmutz.github.io/CLAUDE-USAGE-PANEL/",
+  "repository": "https://github.com/fschmutz/CLAUDE-USAGE-PANEL",
   "license": "MIT",
   "keywords": ["usage", "limits", "plan", "status line", "footer", "context"],
   "types": "./types/index.d.ts"

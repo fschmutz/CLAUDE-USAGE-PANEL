@@ -97,7 +97,7 @@ install_sessionping() {
     local sched_service
     sched_service="[Unit]
 Description=Claude Usage Panel - session-window ping
-Documentation=https://github.com/fschmutz/claude-usage-panel
+Documentation=https://github.com/fschmutz/CLAUDE-USAGE-PANEL
 
 [Service]
 Type=oneshot
