@@ -210,10 +210,14 @@ export function main() {
         });
     }
   });
-  process.stdin.on('end', () => {
+  // A broken stdin (ECONNRESET on socket stdio, EIO from a torn-down pty) is
+  // the client gone: an end, not an unhandled crash.
+  const end = () => {
     ended = true;
     maybeExit();
-  });
+  };
+  process.stdin.on('end', end);
+  process.stdin.on('error', end);
 }
 
 // Run when executed directly - by path, or through the npm/npx bin shim's

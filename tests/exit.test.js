@@ -159,3 +159,12 @@ test('mcp server: a client gone while stdin is still open is no crash', (t) => {
     assert.ok(fs.existsSync(path.join(h.dir, 'seen')), 'stdin was still open when the reader left');
     assert.deepEqual([r.code, r.other], [0, '']);
 });
+
+test('mcp server: a broken stdin is an end, not an unhandled crash', () => {
+    const code = `const {main} = await import(${JSON.stringify(pathToFileURL(MCP).href)});
+main();
+process.stdin.emit('error', Object.assign(new Error('read EIO'), {code: 'EIO'}));`;
+    const r = spawnSync(process.execPath, ['--input-type=module', '-e', code], {encoding: 'utf8', timeout: 20_000, stdio: ['pipe', 'pipe', 'pipe']});
+    assert.equal(r.error, undefined, 'the server ended by itself');
+    assert.deepEqual([r.status, r.stderr], [0, '']);
+});

@@ -21,7 +21,8 @@ semantic versioning.
   the base64 deeplink included.
 - The MCP server no longer crashes with an unhandled `EPIPE` when its client
   goes away while the session is still open: stream errors are held from
-  the first line, not only once stdin ends, and the exit stays 0.
+  the first line, not only once stdin ends, and the exit stays 0. A broken
+  stdin (`ECONNRESET`, `EIO`) now ends the session the same way.
 
 ## [3.14.0] - 2026-12-16
 
