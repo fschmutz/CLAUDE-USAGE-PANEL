@@ -61,12 +61,12 @@ optional flags (baked into the installed command; re-run to change them):
     parsing a transcript itself.
   - **`waiting`** - `wait 2`, live sessions blocked on a permission prompt, a
     question, or idle after Stop. Opt-in; silent at zero. See
-    [wiki/Waiting](https://github.com/fschmutz/claude-usage-panel/wiki/Waiting).
+    [wiki/Waiting](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki/Waiting).
   - **`awake`** - `awake 1:04:12`, how much longer this machine is being held
     awake for Claude Code. Opt-in; silent at rest, and loud
     (`awake? sleepDisabled`) when a session ended without giving a setting
     back. See
-    [wiki/Awake](https://github.com/fschmutz/claude-usage-panel/wiki/Awake).
+    [wiki/Awake](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki/Awake).
 - **`--tokens`** - `all` (include cache reads; the true throughput) or `fresh`
   (only new tokens). Defaults to `all`.
 
@@ -128,7 +128,7 @@ token totals:
   token (no Keychain lookup on macOS). `[PRO ⇢ PERSO]` in yellow means this session is at the
   auto-switch threshold and the panels' last snapshot says PERSO has room - a
   hint, never a switch. See the
-  [Accounts wiki page](https://github.com/fschmutz/claude-usage-panel/wiki/Accounts).
+  [Accounts wiki page](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki/Accounts).
 
 - **Context** from `context_window.used_percentage`.
 - **Session** (5-hour) and **Week** (7-day) from `rate_limits.five_hour` /

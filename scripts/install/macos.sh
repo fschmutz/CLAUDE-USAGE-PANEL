@@ -136,7 +136,7 @@ sha256_of() {
 # reason on stderr and 1 when the zip cannot be had or does not check out.
 mac_fetch_bundle() {
     local dir="$1" ver="$2" base zipver want got
-    base="${CUP_RELEASE_BASE:-https://github.com/fschmutz/claude-usage-panel/releases/download}/v$ver"
+    base="${CUP_RELEASE_BASE:-https://github.com/fschmutz/CLAUDE-USAGE-PANEL/releases/download}/v$ver"
     if ! curl -fsSL -o "$dir/app.zip" "$base/$MAC_APP-macos.zip" 2>/dev/null; then
         echo "no $MAC_APP-macos.zip in release v$ver" >&2
         return 1

@@ -32,14 +32,14 @@ All paths register the exact same server - pick one:
 ./install.sh mcp
 
 # 2. Claude Code plugin (inside a session, no clone)
-/plugin marketplace add fschmutz/claude-usage-panel
+/plugin marketplace add fschmutz/CLAUDE-USAGE-PANEL
 /plugin install usage-panel@claude-usage-panel
 
 # 3. Claude Code CLI, straight from GitHub (no clone). The unpinned spec
 #    tracks main; append #vX.Y.Z to run one release, as the plugin does.
-claude mcp add claude-usage -- npx -y github:fschmutz/claude-usage-panel#v3.14.0
+claude mcp add claude-usage -- npx -y github:fschmutz/CLAUDE-USAGE-PANEL#v3.14.0
 
-# 4. Cursor: click "Add to Cursor" on https://fschmutz.github.io/claude-usage-panel/
+# 4. Cursor: click "Add to Cursor" on https://fschmutz.github.io/CLAUDE-USAGE-PANEL/
 ```
 
 `./install.sh --uninstall mcp` reverses option 1 (deregisters both apps,
@@ -134,7 +134,7 @@ API last returned them.
 
 ## Details
 
-See [mcp/README.md](https://github.com/fschmutz/claude-usage-panel/blob/main/mcp/README.md).
+See [mcp/README.md](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/blob/main/mcp/README.md).
 The server is not a port of its own: it imports the shared normalization
 contract straight from the GNOME extension's `lib/pure/` (`usage.js`,
 `pace.js`), the one JavaScript copy - see [[Architecture]].

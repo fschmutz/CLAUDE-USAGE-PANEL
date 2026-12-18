@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Please report security issues privately via
-[GitHub Security Advisories](https://github.com/fschmutz/claude-usage-panel/security/advisories/new)
+[GitHub Security Advisories](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/security/advisories/new)
 rather than a public issue.
 
 ## Scope & design

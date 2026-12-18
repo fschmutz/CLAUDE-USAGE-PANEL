@@ -32,11 +32,11 @@ team-spend section.
 One line - it detects your platform and installs the sensible set:
 
 ```bash
-curl -fsSL https://fschmutz.github.io/claude-usage-panel/install | bash
+curl -fsSL https://fschmutz.github.io/CLAUDE-USAGE-PANEL/install | bash
 ```
 
 One-click **Add to Cursor** / **Install in Claude Code** buttons live on the
-**[install page →](https://fschmutz.github.io/claude-usage-panel/#install)**
+**[install page →](https://fschmutz.github.io/CLAUDE-USAGE-PANEL/#install)**
 
 Name targets to be explicit (`bash -s -- <target…>` through the one-liner, or
 `./install.sh <target…>` from a clone):
@@ -46,15 +46,15 @@ Name targets to be explicit (`bash -s -- <target…>` through the one-liner, or
 | `gnome` | Top-bar panel + dropdown, alerts, sparklines (GNOME Shell 45–51) | [docs/GNOME.md](docs/GNOME.md) |
 | `macos` | Native SwiftUI menu-bar app, starts at login (macOS 13+); also installable without a checkout: `brew install --cask fschmutz/tap/claude-usage-panel` (upgrade: `brew upgrade --cask claude-usage-panel`) | [macos/README.md](macos/README.md) |
 | `statusline` | One-line usage gauge under the Claude Code prompt | [claude-code/README.md](claude-code/README.md) |
-| `footer` | Opt-in Claude Code plugin redrawing the line under the prompt: model, project, branch on the left; context, session and week gauges flush right. Replaces the status line only when you install it by name | [wiki/Footer](https://github.com/fschmutz/claude-usage-panel/wiki/Footer) |
+| `footer` | Opt-in Claude Code plugin redrawing the line under the prompt: model, project, branch on the left; context, session and week gauges flush right. Replaces the status line only when you install it by name | [wiki/Footer](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki/Footer) |
 | `mcp` | `get_usage` + account tools inside Claude Code **and** Cursor - ask "how much of my plan have I used?" or "switch me to PERSO" | [mcp/README.md](mcp/README.md) |
-| `cli` | `claudectl`: `account` saves each Claude login under a name (`PRO`, `PERSO`) and switches between them without a browser; `session` snapshots every running Claude Code session (autosave every 30 min) and reopens them as tabs of one terminal window, each in its own directory; `codex` does what `account` does for OpenAI Codex logins | [Accounts](https://github.com/fschmutz/claude-usage-panel/wiki/Accounts), [Tabs](https://github.com/fschmutz/claude-usage-panel/wiki/Tabs), [Codex](https://github.com/fschmutz/claude-usage-panel/wiki/Codex) |
-| `autoupdate` | Daily check for a new release, installed automatically (on by default) | [wiki](https://github.com/fschmutz/claude-usage-panel/wiki/Installation#staying-up-to-date) |
-| `cost` | Installs the pinned [`ccusage`](https://github.com/ryoppippi/ccusage) and turns the session-cost line on (opt-in; `update` keeps it on the pin) | [wiki](https://github.com/fschmutz/claude-usage-panel/wiki/Troubleshooting#cost-shows-unavailable) |
+| `cli` | `claudectl`: `account` saves each Claude login under a name (`PRO`, `PERSO`) and switches between them without a browser; `session` snapshots every running Claude Code session (autosave every 30 min) and reopens them as tabs of one terminal window, each in its own directory; `codex` does what `account` does for OpenAI Codex logins | [Accounts](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki/Accounts), [Tabs](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki/Tabs), [Codex](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki/Codex) |
+| `autoupdate` | Daily check for a new release, installed automatically (on by default) | [wiki](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki/Installation#staying-up-to-date) |
+| `cost` | Installs the pinned [`ccusage`](https://github.com/ryoppippi/ccusage) and turns the session-cost line on (opt-in; `update` keeps it on the pin) | [wiki](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki/Troubleshooting#cost-shows-unavailable) |
 | `plan` | Recommend `sessionping` times for your working day (`./install.sh plan --compare 09:00`) | read-only helper |
-| `sessionping` | Scheduled `claude` pings that open the 5h session window at your chosen times (opt-in, one haiku turn per ping) | [wiki](https://github.com/fschmutz/claude-usage-panel/wiki/Installation#session-pings) |
-| `awake` | Keep the machine awake while Claude Code works (`claudectl awake`, the panel section, the recovery backstop) (opt-in) | [wiki/Awake](https://github.com/fschmutz/claude-usage-panel/wiki/Awake) |
-| `awakelid` | Closed-lid mode for the `awake` target: the narrow four-command sudoers rule on macOS, a logind lid inhibitor on Linux (opt-in, **experimental**) | [wiki/Awake](https://github.com/fschmutz/claude-usage-panel/wiki/Awake#closed-lid-mode) |
+| `sessionping` | Scheduled `claude` pings that open the 5h session window at your chosen times (opt-in, one haiku turn per ping) | [wiki](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki/Installation#session-pings) |
+| `awake` | Keep the machine awake while Claude Code works (`claudectl awake`, the panel section, the recovery backstop) (opt-in) | [wiki/Awake](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki/Awake) |
+| `awakelid` | Closed-lid mode for the `awake` target: the narrow four-command sudoers rule on macOS, a logind lid inhibitor on Linux (opt-in, **experimental**) | [wiki/Awake](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki/Awake#closed-lid-mode) |
 
 **Two subscriptions, one machine.** `claudectl account save PRO`, sign in to the
 other one once, `claudectl account save PERSO` - then switch from any client in one
@@ -62,7 +62,7 @@ click, with each account's usage side by side, and an optional auto-switch to
 the account with the most headroom when the one you are on hits 90%. Only the
 login changes; settings, hooks, MCP servers and history stay. Off by default in
 the panels - one switch in the preferences turns it on. Details and the
-exact files touched: [wiki/Accounts](https://github.com/fschmutz/claude-usage-panel/wiki/Accounts).
+exact files touched: [wiki/Accounts](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki/Accounts).
 
 <img src="docs/switch-story.svg" alt="Three frames: PRO's session limit at 100%, the switch in progress with no reading yet, and PERSO with room left" width="760">
 
@@ -77,14 +77,14 @@ that session's terminal. `claudectl waiting` and the MCP `waiting` tool return
 the same list; the status line can show `wait N` with `--segments=…,waiting`.
 `Stop` marks the session idle (the prompt is waiting); the next prompt or tool
 use clears it. Opt-in: `./install.sh waiting` installs the hooks (they run
-node on every tool call) and turns the section on. Details: [wiki/Waiting](https://github.com/fschmutz/claude-usage-panel/wiki/Waiting).
+node on every tool call) and turns the section on. Details: [wiki/Waiting](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki/Waiting).
 
 **Pause everything, safely.** `claudectl session pause --all` sends every live
 session, idle ones included, a pause protocol: stop what it launched, write a
 checkpoint, verify, then answer `SAFE TO CLOSE` or `NOT SAFE: <why>`. You get
 one row per session (delivered? safe?), and `claudectl session resume` (or a
 later reopen) hands each one its checkpoint back. Opt-in:
-`./install.sh pause`. Details: [wiki/Pause](https://github.com/fschmutz/claude-usage-panel/wiki/Pause).
+`./install.sh pause`. Details: [wiki/Pause](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki/Pause).
 
 **Don't let the laptop nap mid-run.** `claudectl awake on --while-sessions`
 keeps the machine up while any Claude Code session is running or waiting on
@@ -101,7 +101,7 @@ sleep with the lid shut has to stay on a hard, well-ventilated surface, never
 in a closed bag
 ([Apple's guidance](https://support.apple.com/en-us/102336)). The safety
 design is adapted from [Insomnia](https://github.com/krishhgg/Insomnia) (MIT).
-Details: [wiki/Awake](https://github.com/fschmutz/claude-usage-panel/wiki/Awake).
+Details: [wiki/Awake](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki/Awake).
 
 **Pick up where you left off.** The GNOME dropdown and the macOS menu list
 today's sessions ranked by the tokens each one spent; clicking one opens your
@@ -116,7 +116,7 @@ and never in front of anything Claude. OpenAI publishes no plan-usage endpoint,
 so the only figures shown are the rate limits the `codex` CLI itself recorded
 when the API last returned them, marked `est.` and stamped with when; when
 there is no usable record the answer says so rather than showing a zero.
-Details: [wiki/Codex](https://github.com/fschmutz/claude-usage-panel/wiki/Codex).
+Details: [wiki/Codex](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki/Codex).
 
 **Where did the tokens go?** `node scripts/token-attribution.mjs --days 7`
 breaks your spend into exploration / implementation / verification / rework /
@@ -153,9 +153,9 @@ waits. `scripts/auto-update.sh --status` shows where you stand;
 `./install.sh --uninstall autoupdate` turns it off.
 
 The MCP tool also installs without any clone - as a Claude Code plugin
-(`/plugin marketplace add fschmutz/claude-usage-panel`, then
+(`/plugin marketplace add fschmutz/CLAUDE-USAGE-PANEL`, then
 `/plugin install usage-panel@claude-usage-panel`) or one CLI line
-(`claude mcp add claude-usage -- npx -y github:fschmutz/claude-usage-panel#v3.14.0`;
+(`claude mcp add claude-usage -- npx -y github:fschmutz/CLAUDE-USAGE-PANEL#v3.14.0`;
 that unpinned spec tracks main, append `#vX.Y.Z` to run one release as the
 plugin does).
 
@@ -232,12 +232,12 @@ with your own admin key.
 | [docs/GNOME.md](docs/GNOME.md) | GNOME install, Wayland relog, settings, nested-shell testing |
 | [macos/README.md](macos/README.md) | macOS build, release, notarization, Homebrew cask |
 | [claude-code/README.md](claude-code/README.md) | Status line segments, token modes, manual setup |
-| [wiki/Footer](https://github.com/fschmutz/claude-usage-panel/wiki/Footer) | The footer plugin under the Claude Code prompt: what it shows, install, replacing the status line |
+| [wiki/Footer](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki/Footer) | The footer plugin under the Claude Code prompt: what it shows, install, replacing the status line |
 | [mcp/README.md](mcp/README.md) | MCP server, `get_usage` + account tools, all four install paths |
-| [wiki/Accounts](https://github.com/fschmutz/claude-usage-panel/wiki/Accounts) | Named accounts: what a switch touches, token refresh, auto-switch, CLI |
-| [wiki/Tabs](https://github.com/fschmutz/claude-usage-panel/wiki/Tabs) | Session tabs: snapshot the running sessions, reopen them as tabs, autosave |
-| [wiki/Awake](https://github.com/fschmutz/claude-usage-panel/wiki/Awake) | Keeping the machine awake: the holds, the floors, the recovery journal, closed-lid mode and its risks |
-| [wiki/CI](https://github.com/fschmutz/claude-usage-panel/wiki/CI) | The one required check, every gate behind it, and the attribution guard |
+| [wiki/Accounts](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki/Accounts) | Named accounts: what a switch touches, token refresh, auto-switch, CLI |
+| [wiki/Tabs](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki/Tabs) | Session tabs: snapshot the running sessions, reopen them as tabs, autosave |
+| [wiki/Awake](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki/Awake) | Keeping the machine awake: the holds, the floors, the recovery journal, closed-lid mode and its risks |
+| [wiki/CI](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki/CI) | The one required check, every gate behind it, and the attribution guard |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Dev setup, pre-commit hooks, parity-test contract |
 | [PUBLISHING.md](PUBLISHING.md) | Store listings, release flow |
 | [CHANGELOG.md](CHANGELOG.md) | Version history |

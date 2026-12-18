@@ -31,7 +31,7 @@ still no credentials and no network.
 ```bash
 ./install.sh statusline
 # or, without a clone:
-curl -fsSL https://fschmutz.github.io/claude-usage-panel/install | bash -s -- statusline
+curl -fsSL https://fschmutz.github.io/CLAUDE-USAGE-PANEL/install | bash -s -- statusline
 ```
 
 Copies the Node clients to `~/.claude/claude-usage-panel/` and merges a
@@ -82,4 +82,4 @@ panels would pick (the soonest weekly reset first, from the resets they keep). A
 
 ## Details
 
-See [claude-code/README.md](https://github.com/fschmutz/claude-usage-panel/blob/main/claude-code/README.md).
+See [claude-code/README.md](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/blob/main/claude-code/README.md).

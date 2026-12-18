@@ -83,7 +83,7 @@ export function splitExecWord(value) {
 export function serviceText(runner, days) {
     return `[Unit]
 Description=Claude Usage Panel - session-window ping
-Documentation=https://github.com/fschmutz/claude-usage-panel
+Documentation=https://github.com/fschmutz/CLAUDE-USAGE-PANEL
 
 [Service]
 Type=oneshot

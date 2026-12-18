@@ -50,7 +50,7 @@ esac
 }
 
 // stderr folded into stdout: run() drops stderr when the script exits 0
-const go = (home, input = 'https://github.com/fschmutz/claude-usage-panel?code=abc123&state=x\n\n', ...args) =>
+const go = (home, input = 'https://github.com/fschmutz/CLAUDE-USAGE-PANEL?code=abc123&state=x\n\n', ...args) =>
     run('bash', ['-c', 'bash "$0" "$@" 2>&1', SCRIPT, ...args], {
         input,
         env: {
@@ -66,11 +66,11 @@ test('setup-tap-app: creates the App, stores its credentials, proves them with t
     assert.equal(r.status, 0, r.stdout);
     const gh = read(home, 'gh.log');
     assert.match(gh, /gh api -X POST app-manifests\/abc123\/conversions/, 'the code is cut out of the pasted URL');
-    assert.match(gh, /gh variable set TAP_APP_CLIENT_ID --repo fschmutz\/claude-usage-panel --body Iv23new/);
+    assert.match(gh, /gh variable set TAP_APP_CLIENT_ID --repo fschmutz\/CLAUDE-USAGE-PANEL --body Iv23new/);
     assert.equal(read(home, 'secret.txt').trim(), PEM.trim(), 'the key reaches the secret unchanged');
     assert.doesNotMatch(r.stdout, /PRIVATE KEY/, 'the key is never printed');
-    assert.match(gh, /gh workflow run tap-check\.yml --repo fschmutz\/claude-usage-panel/);
-    assert.match(gh, /gh run watch 11 --repo fschmutz\/claude-usage-panel --exit-status/, 'watches the run it started, not the last one');
+    assert.match(gh, /gh workflow run tap-check\.yml --repo fschmutz\/CLAUDE-USAGE-PANEL/);
+    assert.match(gh, /gh run watch 11 --repo fschmutz\/CLAUDE-USAGE-PANEL --exit-status/, 'watches the run it started, not the last one');
     assert.match(r.stdout, /Verified: the stored App mints a token that reaches homebrew-tap/);
     assert.deepEqual(fs.readdirSync(home).filter((f) => f.startsWith('cup-tap-app.')), [], 'no key left behind');
 });
@@ -79,7 +79,7 @@ test('setup-tap-app: an App already stored is reused - no second create, straigh
     const home = world(t, {stored: 'Iv23old'});
     const r = go(home, '\n');
     assert.equal(r.status, 0, r.stdout);
-    assert.match(r.stdout, /App already stored on fschmutz\/claude-usage-panel \(client id Iv23old\) - reusing it/);
+    assert.match(r.stdout, /App already stored on fschmutz\/CLAUDE-USAGE-PANEL \(client id Iv23old\) - reusing it/);
     const gh = read(home, 'gh.log');
     assert.doesNotMatch(gh, /app-manifests|variable set|secret set|variable get/);
     assert.match(r.stdout, /apps\/fschmutz-tap-publisher\/installations\/new/);

@@ -242,7 +242,7 @@ test('a marketplace of our name pointing elsewhere is never repointed', (t) => {
 
 test('the public claude-usage-panel marketplace is left exactly as it was', (t) => {
     const home = footerHome(t);
-    const pub = {name: 'claude-usage-panel', source: 'github', path: '/cache/fschmutz/claude-usage-panel'};
+    const pub = {name: 'claude-usage-panel', source: 'github', path: '/cache/fschmutz/CLAUDE-USAGE-PANEL'};
     fs.writeFileSync(path.join(home, 'stub-marketplaces.json'), JSON.stringify([pub]));
     let r = run('bash', [INSTALL, 'footer'], {env: env(home)});
     assert.equal(r.status, 0, r.stdout + r.stderr);

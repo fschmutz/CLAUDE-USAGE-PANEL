@@ -43,7 +43,7 @@ waiting, awake) are not in the footer either: keep the status line for those.
 ```bash
 ./install.sh footer
 # or, without a clone:
-curl -fsSL https://fschmutz.github.io/claude-usage-panel/install | bash -s -- footer
+curl -fsSL https://fschmutz.github.io/CLAUDE-USAGE-PANEL/install | bash -s -- footer
 ```
 
 Writes a directory marketplace of its own, `claude-usage-panel-local`, under
@@ -67,7 +67,7 @@ is not ours to edit: it prints the commands to run by hand instead).
 From inside Claude Code, without a clone:
 
 ```text
-/plugin marketplace add fschmutz/claude-usage-panel
+/plugin marketplace add fschmutz/CLAUDE-USAGE-PANEL
 /plugin install usage-footer@claude-usage-panel
 ```
 

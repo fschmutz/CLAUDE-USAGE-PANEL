@@ -22,7 +22,7 @@ install_autoupdate() {
     local sched_service
     sched_service="[Unit]
 Description=Claude Usage Panel - daily update check
-Documentation=https://github.com/fschmutz/claude-usage-panel
+Documentation=https://github.com/fschmutz/CLAUDE-USAGE-PANEL
 
 [Service]
 Type=oneshot

@@ -64,7 +64,7 @@ install_cli() {
     local sched_service
     sched_service="[Unit]
 Description=Claude Usage Panel - snapshot running Claude Code sessions
-Documentation=https://github.com/fschmutz/claude-usage-panel/wiki/Tabs
+Documentation=https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki/Tabs
 
 [Service]
 Type=oneshot

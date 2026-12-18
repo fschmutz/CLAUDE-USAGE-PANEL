@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta property="og:title" content="Claude Usage Panel">
 <meta property="og:description" content="See your Claude Code plan usage at a glance - GNOME top bar or macOS menu bar.">
-<meta property="og:image" content="https://fschmutz.github.io/claude-usage-panel/og.png">
+<meta property="og:image" content="https://fschmutz.github.io/CLAUDE-USAGE-PANEL/og.png">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
@@ -21,7 +21,7 @@
   "operatingSystem": "Linux (GNOME), macOS",
   "applicationCategory": "DeveloperApplication",
   "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
-  "url": "https://github.com/fschmutz/claude-usage-panel",
+  "url": "https://github.com/fschmutz/CLAUDE-USAGE-PANEL",
   "license": "https://opensource.org/licenses/MIT"
 }
 </script>
@@ -105,8 +105,8 @@
   <a class="navlink" href="#features">Features</a>
   <a class="navlink" href="#install">Install</a>
   <a class="navlink" href="#how">How it works</a>
-  <a class="navlink" href="https://github.com/fschmutz/claude-usage-panel/wiki">Wiki</a>
-  <a class="btn ghost" href="https://github.com/fschmutz/claude-usage-panel">GitHub ★</a>
+  <a class="navlink" href="https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki">Wiki</a>
+  <a class="btn ghost" href="https://github.com/fschmutz/CLAUDE-USAGE-PANEL">GitHub ★</a>
 </nav></div></header>
 
 <section class="hero"><div class="wrap"><div class="grid">
@@ -115,7 +115,7 @@
     <p class="sub">Session, weekly, and <strong>per-model</strong> limits (Fable, Opus…) - the same numbers as <code>/usage</code>, always visible in the GNOME top bar, the macOS menu bar, under your Claude Code prompt - or just ask Claude or Cursor.</p>
     <div class="cta">
       <a class="btn primary" href="#install">Install →</a>
-      <a class="btn ghost" href="https://github.com/fschmutz/claude-usage-panel/releases/latest">Download release</a>
+      <a class="btn ghost" href="https://github.com/fschmutz/CLAUDE-USAGE-PANEL/releases/latest">Download release</a>
     </div>
     <div class="badges">
       <img alt="GNOME 45-51" src="https://img.shields.io/badge/GNOME%20Shell-45--51-4A86CF?logo=gnome&logoColor=white">
@@ -150,7 +150,7 @@
   <h2>Install</h2>
   <p class="lead">Read-only, private, self-contained. One line auto-detects your platform and installs the sensible set:</p>
   <div class="oneliner">
-<pre id="cmd-main">curl -fsSL https://fschmutz.github.io/claude-usage-panel/install | bash</pre>
+<pre id="cmd-main">curl -fsSL https://fschmutz.github.io/CLAUDE-USAGE-PANEL/install | bash</pre>
     <button class="copy" data-copy="cmd-main" aria-label="Copy install command">Copy</button>
   </div>
   <p class="lead" style="margin:18px auto">…or pick a target:</p>
@@ -162,14 +162,14 @@
   </div>
   <div class="pane on" id="gnome">
     <div class="oneliner">
-<pre id="cmd-gnome">curl -fsSL https://fschmutz.github.io/claude-usage-panel/install | bash -s -- gnome</pre>
+<pre id="cmd-gnome">curl -fsSL https://fschmutz.github.io/CLAUDE-USAGE-PANEL/install | bash -s -- gnome</pre>
       <button class="copy" data-copy="cmd-gnome" aria-label="Copy GNOME install command">Copy</button>
     </div>
-    <p class="lead" style="margin-top:14px">Installs and enables the extension - then log out and back in (Wayland loads new extensions only at login). Or grab the <code>.shell-extension.zip</code> from the <a href="https://github.com/fschmutz/claude-usage-panel/releases/latest">latest release</a>. Details: <a href="https://github.com/fschmutz/claude-usage-panel/blob/main/docs/GNOME.md">GNOME guide</a>.</p>
+    <p class="lead" style="margin-top:14px">Installs and enables the extension - then log out and back in (Wayland loads new extensions only at login). Or grab the <code>.shell-extension.zip</code> from the <a href="https://github.com/fschmutz/CLAUDE-USAGE-PANEL/releases/latest">latest release</a>. Details: <a href="https://github.com/fschmutz/CLAUDE-USAGE-PANEL/blob/main/docs/GNOME.md">GNOME guide</a>.</p>
   </div>
   <div class="pane" id="macos">
     <div class="oneliner">
-<pre id="cmd-macos">curl -fsSL https://fschmutz.github.io/claude-usage-panel/install | bash -s -- macos</pre>
+<pre id="cmd-macos">curl -fsSL https://fschmutz.github.io/CLAUDE-USAGE-PANEL/install | bash -s -- macos</pre>
       <button class="copy" data-copy="cmd-macos" aria-label="Copy macOS install command">Copy</button>
     </div>
     <p class="lead" style="margin-top:14px">macOS 13+. Builds the app, installs to /Applications, and <b>starts at login</b> (toggle in Settings). The token is read from the login Keychain - click <b>Always Allow</b> on first launch.</p>
@@ -177,23 +177,23 @@
   <div class="pane" id="claude">
     <p class="lead" style="margin-top:6px"><b>Status line</b> - a one-line usage gauge under the prompt: <code>Context ▌░░ 8%  Session █▌░ 26% 59m  Week █▌░ 24%  ∑ 1.2M tok</code></p>
     <div class="oneliner">
-<pre id="cmd-sl">curl -fsSL https://fschmutz.github.io/claude-usage-panel/install | bash -s -- statusline</pre>
+<pre id="cmd-sl">curl -fsSL https://fschmutz.github.io/CLAUDE-USAGE-PANEL/install | bash -s -- statusline</pre>
       <button class="copy" data-copy="cmd-sl" aria-label="Copy status line install command">Copy</button>
     </div>
     <p class="lead" style="margin-top:16px"><b>Named accounts</b> - two subscriptions, one machine: <code>claudectl account save PRO</code>, sign in to the other, <code>save PERSO</code>, then <code>use PERSO</code> whenever you like.</p>
     <div class="oneliner">
-<pre id="cmd-acc">curl -fsSL https://fschmutz.github.io/claude-usage-panel/install | bash -s -- accounts</pre>
+<pre id="cmd-acc">curl -fsSL https://fschmutz.github.io/CLAUDE-USAGE-PANEL/install | bash -s -- accounts</pre>
       <button class="copy" data-copy="cmd-acc" aria-label="Copy accounts install command">Copy</button>
     </div>
     <p class="lead" style="margin-top:16px"><b>get_usage tool</b> - ask Claude "how much of my plan have I used?" (or "switch me to PERSO") in any session. Paste inside Claude Code:</p>
     <div class="oneliner">
-<pre id="cmd-plugin">/plugin marketplace add fschmutz/claude-usage-panel
+<pre id="cmd-plugin">/plugin marketplace add fschmutz/CLAUDE-USAGE-PANEL
 /plugin install usage-panel@claude-usage-panel</pre>
       <button class="copy" data-copy="cmd-plugin" aria-label="Copy plugin install commands">Copy</button>
     </div>
     <p class="lead" style="margin-top:10px">or one terminal line, no clone needed:</p>
     <div class="oneliner">
-<pre id="cmd-mcp">claude mcp add claude-usage -- npx -y github:fschmutz/claude-usage-panel#v3.14.0</pre>
+<pre id="cmd-mcp">claude mcp add claude-usage -- npx -y github:fschmutz/CLAUDE-USAGE-PANEL#v3.14.0</pre>
       <button class="copy" data-copy="cmd-mcp" aria-label="Copy claude mcp add command">Copy</button>
     </div>
     <p class="lead" style="margin-top:10px">This unpinned spec tracks <code>main</code>; append <code>#vX.Y.Z</code> to run one release, as the plugin does.</p>
@@ -201,15 +201,15 @@
   <div class="pane" id="cursor">
     <p class="lead" style="margin-top:6px">One click adds the <b>get_usage</b> MCP tool to Cursor - ask "how much of my Claude plan have I used?" in chat:</p>
     <p style="text-align:center;margin:18px 0">
-      <a class="btn primary" href="cursor://anysphere.cursor-deeplink/mcp/install?name=claude-usage&amp;config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImdpdGh1Yjpmc2NobXV0ei9jbGF1ZGUtdXNhZ2UtcGFuZWwiXX0=">⊕ Add to Cursor</a>
+      <a class="btn primary" href="cursor://anysphere.cursor-deeplink/mcp/install?name=claude-usage&amp;config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImdpdGh1Yjpmc2NobXV0ei9DTEFVREUtVVNBR0UtUEFORUwiXX0=">⊕ Add to Cursor</a>
     </p>
     <p class="lead">Needs Cursor installed (the button opens the app). Manual alternative - add under <code>mcpServers</code> in <code>~/.cursor/mcp.json</code>:</p>
     <div class="oneliner">
-<pre id="cmd-cursor">"claude-usage": {"command": "npx", "args": ["-y", "github:fschmutz/claude-usage-panel#v3.14.0"]}</pre>
+<pre id="cmd-cursor">"claude-usage": {"command": "npx", "args": ["-y", "github:fschmutz/CLAUDE-USAGE-PANEL#v3.14.0"]}</pre>
       <button class="copy" data-copy="cmd-cursor" aria-label="Copy Cursor mcp.json entry">Copy</button>
     </div>
     <p class="lead" style="margin-top:10px">The button and this entry track <code>main</code>; append <code>#vX.Y.Z</code> to the spec to pin one release.</p>
-    <p class="lead" style="margin-top:14px">The desktop panels can also show your Cursor <b>team spend</b> (Admin API key, optional) - see <a href="https://github.com/fschmutz/claude-usage-panel/blob/main/docs/GNOME.md">the guide</a>.</p>
+    <p class="lead" style="margin-top:14px">The desktop panels can also show your Cursor <b>team spend</b> (Admin API key, optional) - see <a href="https://github.com/fschmutz/CLAUDE-USAGE-PANEL/blob/main/docs/GNOME.md">the guide</a>.</p>
   </div>
   <p class="lead" style="margin-top:14px">It keeps itself current: a daily check installs new releases for you (only ever fast-forwarding a clean checkout, and only the clients you already have). Prefer to drive it yourself? <code>./install.sh update --pull</code> upgrades on demand, and <code>./install.sh --uninstall autoupdate</code> turns the daily check off. Every target has a matching <code>--uninstall</code>.</p>
   <div class="shots2">
@@ -230,10 +230,10 @@
 <footer><div class="wrap"><div class="row">
   <div>MIT · Built by <a href="https://github.com/fschmutz">@fschmutz</a></div>
   <div>
-    <a href="https://github.com/fschmutz/claude-usage-panel">GitHub</a> ·
-    <a href="https://github.com/fschmutz/claude-usage-panel/wiki">Wiki</a> ·
-    <a href="https://github.com/fschmutz/claude-usage-panel/releases">Releases</a> ·
-    <a href="https://github.com/fschmutz/claude-usage-panel/issues">Issues</a>
+    <a href="https://github.com/fschmutz/CLAUDE-USAGE-PANEL">GitHub</a> ·
+    <a href="https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki">Wiki</a> ·
+    <a href="https://github.com/fschmutz/CLAUDE-USAGE-PANEL/releases">Releases</a> ·
+    <a href="https://github.com/fschmutz/CLAUDE-USAGE-PANEL/issues">Issues</a>
   </div>
 </div></div></footer>
 

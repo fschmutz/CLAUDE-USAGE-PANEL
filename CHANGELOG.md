@@ -11,6 +11,14 @@ semantic versioning.
 - An update that keeps the launcher in front of one of our hooks or the
   status line copies that launcher as written: a path holding `$&`, `$$` or
   `$'` was read as a replacement pattern and written back altered.
+- The one-line installer and the landing page's preview image answered 404
+  since the repository became `fschmutz/CLAUDE-USAGE-PANEL`: GitHub Pages
+  paths are case-sensitive. Every documented `curl … /install | bash`, the
+  `og:image`, the plugin homepages and the Cursor "Add to Cursor" link now
+  use `https://fschmutz.github.io/CLAUDE-USAGE-PANEL/`, and every GitHub,
+  npx and marketplace reference spells the name the same way.
+  `tests/self-urls.test.js` fails on any other spelling in a tracked file,
+  the base64 deeplink included.
 
 ## [3.14.0] - 2026-12-16
 

@@ -30,7 +30,7 @@ import {
 import {nodeVerdict, verdict} from './deps/verdict.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const REPO = 'fschmutz/claude-usage-panel';
+const REPO = 'fschmutz/CLAUDE-USAGE-PANEL';
 const HOLDS = '.github/dependency-holds';
 /** Where tool pins live, one dir per tool: .github/ for CI images and the
  *  pip pin, tools/ for the npm and Docker pins (Dependabot cannot open their

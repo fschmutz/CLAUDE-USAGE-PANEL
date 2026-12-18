@@ -4,13 +4,13 @@ See your **Claude Code** plan usage everywhere: the GNOME top bar, the macOS men
 bar, a status line under the Claude Code prompt, or by just asking Claude / Cursor
 (MCP). Optional **Cursor** team spend.
 
-- 🌐 **Landing site + one-click installs:** <https://fschmutz.github.io/claude-usage-panel/>
-- 💾 **Releases:** <https://github.com/fschmutz/claude-usage-panel/releases>
+- 🌐 **Landing site + one-click installs:** <https://fschmutz.github.io/CLAUDE-USAGE-PANEL/>
+- 💾 **Releases:** <https://github.com/fschmutz/CLAUDE-USAGE-PANEL/releases>
 
 One-line install (auto-detects your platform):
 
 ```bash
-curl -fsSL https://fschmutz.github.io/claude-usage-panel/install | bash
+curl -fsSL https://fschmutz.github.io/CLAUDE-USAGE-PANEL/install | bash
 ```
 
 It then **keeps itself up to date**: a daily check installs each new release for

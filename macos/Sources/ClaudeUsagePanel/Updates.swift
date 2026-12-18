@@ -25,7 +25,7 @@ enum Updates {
     /// the .app unzipped from a release asset. It cannot update itself, but it
     /// can at least know that a newer release exists instead of sitting on the
     /// version it was downloaded at forever.
-    static let releasesURL = "https://github.com/fschmutz/claude-usage-panel"
+    static let releasesURL = "https://github.com/fschmutz/CLAUDE-USAGE-PANEL"
 
     /// Installed by `brew install --cask claude-usage-panel`. Such a build has
     /// no checkout either, but it does have an updater - telling that user to
