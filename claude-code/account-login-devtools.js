@@ -39,15 +39,9 @@ import {shellQuote} from '../claude-usage-panel@fschmutz.github.io/lib/pure/sess
 import {openAccountChrome} from './account-chrome.js';
 import {clickAuthorize, closeBrowser} from './authorize-click.js';
 import {browserEndpoint, devtoolsPort} from './cdp.js';
+import {keepUrlLine} from './login-url.js';
 
 const CLAUDECTL = path.join(path.dirname(fileURLToPath(import.meta.url)), 'claudectl.js');
-
-/** The line every BROWSER script starts with: the URL kept in urlFile, 0600
- *  (the script runs under umask 077), written whole by a rename. */
-export function keepUrlLine(urlFile) {
-  const tmp = shellQuote(`${urlFile}.tmp`);
-  return `#!/bin/sh\numask 077\nprintf '%s\\n' "$1" >${tmp} && mv ${tmp} ${shellQuote(urlFile)}\n`;
-}
 
 /** The BROWSER script: keep the URL, then `account chrome NAME --only
  *  --devtools --url=<the URL>` as the caller. */
@@ -116,6 +110,14 @@ export function devtoolsMode(io, env, p) {
     },
     async drive(url, run, {onManual}) {
       if (run.exited()) return;
+      // a callback that throws (stdout closed) is not a failed click
+      const say = (why) => {
+        try {
+          onManual(p, why);
+        } catch {
+          // nothing to say it on
+        }
+      };
       try {
         const r = await clickAuthorize({profileDir, authorizeUrl: url, stopped: run.exited, io, since: startedAt,
           timeouts: io.authorizeTimeouts,
@@ -124,10 +126,10 @@ export function devtoolsMode(io, env, p) {
             onCheck = why !== null;
             if (why && !saidCheck) {
               saidCheck = true;
-              onManual(p, why);
+              say(why);
             }
           }});
-        if (r.manual) onManual(p, r.manual);
+        if (r.manual) say(r.manual);
       } catch (e) {
         stepError = e;
         // after a click the consent may still land: the CLI gets 10 s first

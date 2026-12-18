@@ -352,7 +352,7 @@ function describe(p, waitS) {
       : 'no window (Google Chrome not found): the URL is printed',
     waiting: `${opener ? 'an incognito Chrome window opens' : 'Google Chrome not found - open the URL below'}: ` +
       `sign in as ${p.email ?? p.name} (the emailed link, or the code claude.ai shows when the link opened ` +
-      `elsewhere), then click Authorize (waiting ${waitS}s)`,
+      `elsewhere), then click Authorize; close incognito windows signed in as anyone else first (waiting ${waitS}s)`,
   };
 }
 
@@ -389,7 +389,7 @@ async function login(argv, io, out) {
   for (const [i, name] of targets.entries()) {
     try {
       if (dry) {
-        const p = l.plan(name, {devtools});
+        const p = await l.plan(name, {devtools});
         rows.push({name: p.name, email: p.email, dryRun: true});
         if (!json) {
           out(`${p.name}: would run claude auth login${p.email ? ` --email ${p.email}` : ''} in a throwaway ` +

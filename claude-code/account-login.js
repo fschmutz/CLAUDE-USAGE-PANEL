@@ -11,8 +11,9 @@
 // localhost callback ends the login. Why not DevTools: claude.ai's Cloudflare
 // check ("Performing security verification") never clears in a DevTools-driven
 // Chrome (seen 2026-12-18, twice, 600 s each), and passes in a plain one. That
-// older path stays behind `--devtools` (account-login-devtools.js), a mode of
-// the same skeleton (`runLogin`).
+// older path stays behind `--devtools` (account-login-devtools.js, loaded only
+// then: the default path never imports the DevTools stack), a mode of the
+// same skeleton (`runLogin`).
 //
 // The rules, each pinned by tests/account-login*.test.js:
 // - The live login is refused: Claude Code holds it, and the next sync-back
@@ -45,13 +46,15 @@ import {activeAccountName, tokenState} from '../claude-usage-panel@fschmutz.gith
 import {needsAttention} from '../claude-usage-panel@fschmutz.github.io/lib/pure/notices.js';
 import {shellQuote} from '../claude-usage-panel@fschmutz.github.io/lib/pure/sessions.js';
 
-import {devtoolsMode, devtoolsPlan, keepUrlLine} from './account-login-devtools.js';
 import {childEnv, openAccountExec} from './account-exec.js';
 import {openStore} from './accounts.js';
+import {keepUrlLine} from './login-url.js';
 import {claudeBinary, onPath, toolEnv} from './tools.js';
 
 export const DEFAULT_WAIT_S = 600;
 const NO_PAGE = 'the CLI opened no page through BROWSER - follow its own browser step';
+const CLEANUP_MS = 15_000;
+const devtoolsModule = () => import('./account-login-devtools.js');
 
 /** The absolute directories of the tool PATH: a relative entry (`.`, `bin`)
  *  would resolve against whatever directory this runs in. */
@@ -132,14 +135,14 @@ export function openAccountLogin(io = {}) {
 
   /** What a login of NAME does, without doing it: {name, email, health,
    *  argv, browser: {kind: 'incognito', opener} | {kind: 'devtools'}}. */
-  function plan(name, {devtools = false} = {}) {
+  async function plan(name, {devtools = false} = {}) {
     const profile = store.readProfile(name);
     if (!profile) throw new Error(`no saved account named ${name}`);
     if (store.liveAccountName() === profile.name) {
       throw new Error(`${profile.name} is the current login - Claude Code holds it; run \`claude auth login\` there`);
     }
     const email = typeof profile.account?.emailAddress === 'string' ? profile.account.emailAddress : null;
-    if (devtools) devtoolsPlan(io, profile.name);
+    if (devtools) (await devtoolsModule()).devtoolsPlan(io, profile.name);
     return {
       name: profile.name, email, health: tokenState(profile, store.now()),
       argv: [claudeBinary(io), 'auth', 'login', '--claudeai', ...(email ? ['--email', email] : [])],
@@ -196,9 +199,9 @@ export function openAccountLogin(io = {}) {
    */
   async function login(name, {devtools = false, waitS = DEFAULT_WAIT_S, onWaiting = () => {}, onManual = () => {},
     onUrl = () => {}} = {}) {
-    const p = plan(name, {devtools});
+    const p = await plan(name, {devtools});
     exec.sweep();
-    const mode = devtools ? devtoolsMode(io, env, p) : incognitoMode(p);
+    const mode = devtools ? (await devtoolsModule()).devtoolsMode(io, env, p) : incognitoMode(p);
     return runLogin(p, mode, {waitS, onWaiting, onManual, onUrl});
   }
 
@@ -230,8 +233,14 @@ export function openAccountLogin(io = {}) {
       }
       return save(p, configDir, mode.retry);
     } finally {
-      await mode.cleanup?.();
-      exec.removeDir(configDir);
+      // the dir (the fresh credentials) goes whatever the mode's cleanup does
+      try {
+        await Promise.race([mode.cleanup?.(), new Promise((ok) => setTimeout(ok, CLEANUP_MS).unref?.())]);
+      } catch {
+        // a cleanup that failed leaves nothing of the login behind either
+      } finally {
+        exec.removeDir(configDir);
+      }
     }
   }
 

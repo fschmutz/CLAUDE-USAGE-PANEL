@@ -22,6 +22,10 @@ async function opened(t) {
   return fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim().split('\n') : null;
 }
 
+// A DevTools step anywhere on the default path fails the test that hits it.
+const noDevtools = {port: () => assert.fail('DevTools port read'), endpoint: () => assert.fail('DevTools endpoint'),
+  connect: () => assert.fail('DevTools connect')};
+
 /** A fresh dir of this test, removed after it. */
 function tmpDir(t, prefix) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -33,6 +37,7 @@ test('default login: an incognito plain Chrome opens the page; NAME is saved, no
   // signed out of claude.ai in NAME's Chrome and no native host: the default
   // path needs neither
   const t = setup({signedIn: false, host: false});
+  t.io.devtools = noDevtools;
   const before = t.snapshot();
   const pro = fs.readFileSync(path.join(t.s.dir, 'PRO.json'), 'utf8');
   const urls = [];
@@ -99,7 +104,7 @@ test('default login: the live login and an unknown name are refused before anyth
 test('default login: no Chrome found still signs in - the URL is the human\'s to open', async (tc) => {
   const t = setup();
   const io = {...t.io, toolDirs: [tmpDir(tc, 'cu-nochrome-')]};
-  assert.deepEqual(openAccountLogin(io).plan('PERSO').browser, {kind: 'incognito', opener: null});
+  assert.deepEqual((await openAccountLogin(io).plan('PERSO')).browser, {kind: 'incognito', opener: null});
   const urls = [];
   const r = await openAccountLogin(io).login('PERSO', {onUrl: (p, url) => urls.push(url)});
   assert.equal(r.tokenState, 'valid');
@@ -227,4 +232,13 @@ test('login CLI --expired: between two incognito sign-ins the human closes the w
   assert.match(kept.text, /PERSO: signed in as gamma@example.com, not perso@example.com - nothing saved; close every incognito window/);
   assert.equal(kept.t.s.readProfile('PERSO').credentials.claudeAiOauth.refreshToken, undefined, 'nothing saved');
   assert.deepEqual(kept.t.left(), []);
+});
+
+test('default login: account-login.js imports no DevTools module statically (the --devtools one is loaded on use)', () => {
+  const src = fs.readFileSync(path.join(import.meta.dirname, '..', 'claude-code', 'account-login.js'), 'utf8');
+  const imports = [...src.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]);
+  for (const m of ['./account-login-devtools.js', './authorize-click.js', './cdp.js', './account-chrome.js']) {
+    assert.ok(!imports.includes(m), `${m} is not a static import`);
+  }
+  assert.match(src, /import\('\.\/account-login-devtools\.js'\)/);
 });
