@@ -343,10 +343,18 @@ code claude.ai shows when the link opened in your normal Chrome), then click
 Authorize: the CLI's localhost callback ends the login and the new credentials
 go into NAME's profile. The page's URL is printed as well, for when no window
 opens (or no Chrome is found). Incognito windows share one claude.ai session,
-so close the ones signed in as someone else first. A login that comes back
+so close the ones signed in as someone else first; `--expired` stops between
+two accounts for it (press Enter at the terminal once the windows are closed).
+A login that comes back
 with another email than NAME's saved one, or as another account, is refused
 and nothing is saved. The current login is refused too (Claude Code holds it:
 run `claude auth login` directly).
+
+Proven on Linux (2026-12-18). On macOS the window opens through `open -na`
+only if `claude auth login` there hands its page to `$BROWSER`, which is not
+proven yet: if it opens the default browser instead, sign in there or open the
+printed URL in a private window; the email check still refuses another
+account.
 
 Why not the DevTools click by default: claude.ai's Cloudflare check
 ("Performing security verification") never clears in a Chrome driven over
