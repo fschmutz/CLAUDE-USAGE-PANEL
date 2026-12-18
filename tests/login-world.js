@@ -16,7 +16,8 @@ import {account, creds, world} from './accounts-world.js';
 
 // The fake `claude auth login`: records what it saw, opens $BROWSER, then
 // signs in as the --email account (MODE=other: someone else; MODE=none:
-// writes nothing), or exits EXIT, or hangs (MODE=hang). MODE=click waits for
+// writes nothing; MODE=sticky: the first account signed in, until REPORT.sticky
+// goes), or exits EXIT, or hangs (MODE=hang). MODE=click waits for
 // the fake page's Authorize click first; MODE=code reads the pasted code from
 // stdin (kept in REPORT.code) first.
 const CLAUDE = `
@@ -27,7 +28,10 @@ const email = args[args.indexOf('--email') + 1];
 const tag = email.split('@')[0];
 fs.writeFileSync(process.env.REPORT + '.' + tag, JSON.stringify({dir, args, env: Object.keys(process.env),
   mode: (fs.statSync(dir).mode & 0o777).toString(8), entries: fs.readdirSync(dir)}));
-if (process.env.MODE !== 'nobrowser') execFileSync(process.env.BROWSER, [process.env.AUTH_URL]);
+if (process.env.MODE !== 'nobrowser') {
+  fs.copyFileSync(process.env.BROWSER, process.env.REPORT + '.browser');
+  execFileSync(process.env.BROWSER, [process.env.AUTH_URL]);
+}
 if (process.env.MODE === 'hang' || process.env.MODE === 'nobrowser') setTimeout(() => {}, 60000);
 else if (process.env.MODE === 'click') {
   const t = setInterval(() => { if (fs.existsSync(process.env.REPORT + '.clicked')) { clearInterval(t); signIn(); } }, 20);
@@ -41,7 +45,14 @@ if (process.env.MODE === 'hang' || process.env.MODE === 'nobrowser') return;
 else if (tag.startsWith('beta')) process.exit(2);
 else if (process.env.EXIT) process.exit(Number(process.env.EXIT));
 else if (process.env.MODE !== 'none') {
-  const who = process.env.MODE === 'other' ? 'someone' : tag;
+  let who = process.env.MODE === 'other' ? 'someone' : tag;
+  if (process.env.MODE === 'sticky') {
+    // incognito windows share one claude.ai session: the first sign-in sticks
+    // until REPORT.sticky is removed (the windows closed)
+    const sticky = process.env.REPORT + '.sticky';
+    if (fs.existsSync(sticky)) who = fs.readFileSync(sticky, 'utf8');
+    else fs.writeFileSync(sticky, tag);
+  }
   if (process.env.MODE !== 'account-only') fs.writeFileSync(path.join(dir, '.credentials.json'), JSON.stringify({claudeAiOauth: {
     accessToken: 'at-new-' + who, refreshToken: 'rt-new-' + who,
     expiresAt: Date.now() + 8 * 3600e3, subscriptionType: 'max'}}), {mode: 0o600});

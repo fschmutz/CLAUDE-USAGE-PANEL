@@ -9,6 +9,7 @@ import {DEFAULT_WAIT_S, openAccountLogin} from './account-login.js';
 import {openStore} from './accounts.js';
 import {checkMoves} from './move-check.js';
 import {nowOf} from './paths.js';
+import {typedOnTerminal} from './tty.js';
 import {tokenState} from '../claude-usage-panel@fschmutz.github.io/lib/pure/accounts.js';
 import {usageReading} from '../claude-usage-panel@fschmutz.github.io/lib/pure/usage.js';
 
@@ -107,7 +108,8 @@ window (no DevTools, so claude.ai's Cloudflare check passes). Sign in there
 another window), then click Authorize; the CLI's localhost callback ends the
 login and it is saved into NAME. The page's URL is printed too, for when no
 window opens. Incognito windows share one claude.ai session: close the ones
-signed in as someone else first. A login that comes back with another email
+signed in as someone else first (--expired asks for it, Enter at the
+terminal, between two accounts). A login that comes back with another email
 than NAME's, or as another account, is not saved.
 --devtools instead opens the page in NAME's own Chrome (\`account chrome
 --devtools\`, signed in to claude.ai as NAME) and drives it through a loopback
@@ -120,8 +122,8 @@ passed, callback refused). claude.ai's Cloudflare check may never clear there.
 The current login itself is refused (run \`claude auth login\` directly).
 Ctrl-C stops the batch. --json prints one row per account: {name, ok, email,
 tokenState} or {name, ok: false, error}, and {name, email, dryRun} with
---dry-run (the URL goes to stderr then). Exit 0 when every sign-in landed (or
-none was needed), else 1.`,
+--dry-run; the URL goes to stderr under --json. Exit 0 when every sign-in
+landed (or none was needed), else 1.`,
   refresh: `Refreshes the stored token of NAME, or of every saved login. The login
 Claude Code uses now is never refreshed here: Claude Code holds the same
 single-use refresh token.`,
@@ -338,14 +340,31 @@ async function chromeCmd(argv, io, out) {
   return 0;
 }
 
-/** `account login NAME | --expired [--devtools] [--wait=S] [--dry-run] [--json]`. */
-/** Where a login's page opens, for --dry-run. */
-function pageWhere(p) {
-  if (p.devtools) return `${p.name}'s Chrome, Authorize clicked over DevTools`;
-  return p.opener ? `an incognito Chrome window (${p.opener.join(' ')} URL), no DevTools`
-    : 'no window (Google Chrome not found): the URL is printed';
+/** What a login says about where its page opens: {dryRun, waiting}. */
+function describe(p, waitS) {
+  if (p.browser.kind === 'devtools') {
+    return {dryRun: `${p.name}'s Chrome, Authorize clicked over DevTools`,
+      waiting: `${p.name}'s Chrome opens on the sign-in page, Authorize is clicked there (waiting ${waitS}s)`};
+  }
+  const {opener} = p.browser;
+  return {
+    dryRun: opener ? `an incognito Chrome window (${opener.join(' ')} URL), no DevTools`
+      : 'no window (Google Chrome not found): the URL is printed',
+    waiting: `${opener ? 'an incognito Chrome window opens' : 'Google Chrome not found - open the URL below'}: ` +
+      `sign in as ${p.email ?? p.name} (the emailed link, or the code claude.ai shows when the link opened ` +
+      `elsewhere), then click Authorize (waiting ${waitS}s)`,
+  };
 }
 
+/** Between two incognito sign-ins of a batch: they share one claude.ai
+ *  session, so the human closes the windows first (Enter at the terminal). */
+function pauseBetween(name, io, err) {
+  const typed = (io.typed ?? typedOnTerminal)(`${name}: close every incognito window ` +
+    '(they share one claude.ai session), then press Enter ');
+  if (typed === null) err(`${name}: no terminal to pause on - close every incognito window now\n`);
+}
+
+/** `account login NAME | --expired [--devtools] [--wait=S] [--dry-run] [--json]`. */
 async function login(argv, io, out) {
   const names = argv.filter((a) => !a.startsWith('--'));
   const all = argv.includes('--expired');
@@ -367,24 +386,20 @@ async function login(argv, io, out) {
   const rows = [];
   let failed = 0;
   // One login that fails (or times out) must not keep the others from theirs.
-  for (const name of targets) {
+  for (const [i, name] of targets.entries()) {
     try {
       if (dry) {
         const p = l.plan(name, {devtools});
         rows.push({name: p.name, email: p.email, dryRun: true});
         if (!json) {
           out(`${p.name}: would run claude auth login${p.email ? ` --email ${p.email}` : ''} in a throwaway ` +
-            `config dir, its page in ${pageWhere(p)}; the current login untouched\n`);
+            `config dir, its page in ${describe(p, waitS).dryRun}; the current login untouched\n`);
         }
         continue;
       }
+      if (i > 0 && !devtools) pauseBetween(name, io, err);
       const r = await l.login(name, {devtools, waitS, onWaiting: (p) => {
-        if (json) return;
-        out(devtools
-          ? `${p.name}: ${p.name}'s Chrome opens on the sign-in page, Authorize is clicked there (waiting ${waitS}s)\n`
-          : `${p.name}: ${p.opener ? 'an incognito Chrome window opens' : 'Google Chrome not found - open the URL below'}: ` +
-            `sign in as ${p.email ?? p.name} (the emailed link, or the code claude.ai shows when the link opened ` +
-            `elsewhere), then click Authorize; close other incognito windows first (waiting ${waitS}s)\n`);
+        if (!json) out(`${p.name}: ${describe(p, waitS).waiting}\n`);
       }, onManual: (p, why) => {
         if (!json) out(`${p.name}: ${why}\n`);
       }, onUrl: (p, url) => {

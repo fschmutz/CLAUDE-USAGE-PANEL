@@ -17,6 +17,7 @@ import fs from 'node:fs';
 
 import {nowOf} from './paths.js';
 import {openRegistry} from './registry.js';
+import {typedOnTerminal} from './tty.js';
 import {backupRoutine, openRoutines, promptCopies, promptOf, readPromptInput, unifiedDiff, withPrompt} from './routines.js';
 
 export const HELP = `claudectl routine - cloud scheduled tasks of a saved login
@@ -104,36 +105,6 @@ function summary(out, t) {
   out(`Cron (UTC)  ${orDash(t.cron_expression)}\n`);
   out(`Next run    ${orDash(t.next_run_at)}\n`);
   if (t.last_run) out(`Last run    ${orDash(t.last_run.fired_at)} ${orDash(t.last_run.status)}\n`);
-}
-
-/**
- * What the person types at the terminal this process runs in, or null when
- * there is none to ask: stdin is not a terminal, or /dev/tty cannot be
- * opened. Read straight from /dev/tty, so nothing piped in can answer.
- */
-function typedOnTerminal(question) {
-  if (!process.stdin.isTTY) return null;
-  let fd;
-  try {
-    fd = fs.openSync('/dev/tty', 'r+');
-  } catch {
-    return null;
-  }
-  try {
-    fs.writeSync(fd, question);
-    const chunks = [];
-    const buf = Buffer.alloc(1024);
-    for (;;) {
-      const n = fs.readSync(fd, buf, 0, buf.length, null);
-      if (n <= 0) break;
-      chunks.push(Buffer.from(buf.subarray(0, n)));
-      if (buf.subarray(0, n).includes(0x0a)) break;
-    }
-    // decoded once: a multibyte character split across reads stays whole
-    return Buffer.concat(chunks).toString('utf8').split('\n')[0].replace(/\r$/, '');
-  } finally {
-    fs.closeSync(fd);
-  }
 }
 
 // The production answer is the terminal; only a test swaps it, and never
