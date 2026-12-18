@@ -273,8 +273,8 @@ claude-code/            # the Node clients' I/O over lib/pure/ (installed with i
 ├── chrome-extension.js # installs the Claude extension into that profile (main Chrome copy or CRX)
 ├── cdp.js              # the minimal DevTools client (port file, page targets, one WebSocket)
 ├── account-chrome-check.js # `account chrome --check`: probe Claude-in-Chrome per account, reasons
-├── account-login.js    # `account login`: a fresh sign-in for a dead saved login, in its own Chrome
-├── authorize-click.js  # `account login`'s Authorize click through DevTools: focus, click, redirect, named steps
+├── account-login.js    # `account login`: a fresh sign-in for a dead saved login, in an incognito Chrome (--devtools: its own)
+├── authorize-click.js  # `account login --devtools`' Authorize click through DevTools: focus, click, redirect, named steps
 ├── codex-cli.js        # `claudectl codex`: the CLI over the Codex store
 ├── session-cli.js      # `claudectl session`: the CLI over tabs.js
 ├── waiting.js          # live registry + waiting markers; focus via layout.js

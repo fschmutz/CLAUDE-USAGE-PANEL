@@ -6,9 +6,21 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- `claudectl account login NAME` (and `--expired`) now opens the sign-in
+  page in a plain Google Chrome incognito window by default, with no
+  DevTools: claude.ai's Cloudflare check never cleared in the DevTools-driven
+  Chrome, so the login timed out with nothing saved. You sign in there (the
+  emailed link, or the code claude.ai shows) and click Authorize; the page's
+  URL is printed too, for when no window opens. A login whose email is not
+  the saved account's is refused, nothing saved, on both paths. The old
+  path, NAME's own Chrome with Authorize clicked over DevTools, stays behind
+  `--devtools`.
+
 ### Fixed
 
-- `claudectl account login NAME` no longer fails at once with "button
+- `claudectl account login NAME --devtools` no longer fails at once with "button
   missing" when claude.ai shows Cloudflare's "Performing security
   verification" page before Authorize. The check is the human's step: said
   once, never touched, waited on in NAME's Chrome until `--wait` runs out,
