@@ -13,7 +13,9 @@ semantic versioning.
   DevTools: claude.ai's Cloudflare check never cleared in the DevTools-driven
   Chrome, so the login timed out with nothing saved. You sign in there (the
   emailed link, or the code claude.ai shows) and click Authorize; the page's
-  URL is printed too, for when no window opens. A login whose email is not
+  URL is printed too, for when no window opens. Incognito windows share one
+  claude.ai session, so `--expired` stops between two accounts until you
+  press Enter, the windows closed. A login whose email is not
   the saved account's is refused, nothing saved, on both paths. The old
   path, NAME's own Chrome with Authorize clicked over DevTools, stays behind
   `--devtools`.

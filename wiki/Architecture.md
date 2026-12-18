@@ -274,6 +274,7 @@ claude-code/            # the Node clients' I/O over lib/pure/ (installed with i
 ├── cdp.js              # the minimal DevTools client (port file, page targets, one WebSocket)
 ├── account-chrome-check.js # `account chrome --check`: probe Claude-in-Chrome per account, reasons
 ├── account-login.js    # `account login`: a fresh sign-in for a dead saved login, in an incognito Chrome (--devtools: its own)
+├── login-url.js        # the BROWSER scripts' first line: the authorize URL kept 0600
 ├── account-login-devtools.js # `account login --devtools`: NAME's own Chrome, its BROWSER script, the click driver
 ├── authorize-click.js  # `account login --devtools`' Authorize click through DevTools: focus, click, redirect, named steps
 ├── codex-cli.js        # `claudectl codex`: the CLI over the Codex store

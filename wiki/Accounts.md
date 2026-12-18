@@ -350,11 +350,12 @@ with another email than NAME's saved one, or as another account, is refused
 and nothing is saved. The current login is refused too (Claude Code holds it:
 run `claude auth login` directly).
 
-Proven on Linux (2026-12-18). On macOS the window opens through `open -na`
-only if `claude auth login` there hands its page to `$BROWSER`, which is not
-proven yet: if it opens the default browser instead, sign in there or open the
-printed URL in a private window; the email check still refuses another
-account.
+Proven on Linux (2026-12-18: the real `claude auth login` hands its page to
+`$BROWSER`). On macOS the window opens through `open -na` only if the CLI
+there does the same, which is not proven yet: if it opens the default browser
+itself, no URL is printed (the command says "the CLI opened no page through
+BROWSER"); sign in in that window, or copy its address into a private window.
+The email check still refuses another account.
 
 Why not the DevTools click by default: claude.ai's Cloudflare check
 ("Performing security verification") never clears in a Chrome driven over
