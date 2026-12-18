@@ -273,8 +273,10 @@ claude-code/            # the Node clients' I/O over lib/pure/ (installed with i
 ├── chrome-extension.js # installs the Claude extension into that profile (main Chrome copy or CRX)
 ├── cdp.js              # the minimal DevTools client (port file, page targets, one WebSocket)
 ├── account-chrome-check.js # `account chrome --check`: probe Claude-in-Chrome per account, reasons
-├── account-login.js    # `account login`: a fresh sign-in for a dead saved login, in its own Chrome
-├── authorize-click.js  # `account login`'s Authorize click through DevTools: focus, click, redirect, named steps
+├── account-login.js    # `account login`: a fresh sign-in for a dead saved login, in an incognito Chrome (--devtools: its own)
+├── login-url.js        # the BROWSER scripts' first line: the authorize URL kept 0600
+├── account-login-devtools.js # `account login --devtools`: NAME's own Chrome, its BROWSER script, the click driver
+├── authorize-click.js  # `account login --devtools`' Authorize click through DevTools: focus, click, redirect, named steps
 ├── codex-cli.js        # `claudectl codex`: the CLI over the Codex store
 ├── session-cli.js      # `claudectl session`: the CLI over tabs.js
 ├── waiting.js          # live registry + waiting markers; focus via layout.js
@@ -294,6 +296,7 @@ claude-code/            # the Node clients' I/O over lib/pure/ (installed with i
 ├── awake-cli.js        # `claudectl awake`: status, on, off, extend, recover
 ├── routines.js         # openRoutines(io, NAME): a saved login's cloud routines (CCR triggers API), the prompt edit
 ├── routine-cli.js      # `claudectl routine`: list, get, update (dry run; --execute needs the name typed)
+├── tty.js              # the one question asked at /dev/tty (routine --execute, login --expired's pause)
 └── claudectl.js        # the claudectl entry point: dispatches to the groups
 
 mcp/                    # MCP server (Claude Code, Cursor…)

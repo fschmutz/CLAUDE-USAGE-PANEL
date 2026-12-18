@@ -1,12 +1,10 @@
-// `claudectl account login NAME | --expired`: a fresh sign-in for a dead
-// saved login, in a throwaway config dir, while the live login stays
-// byte-for-byte as it was. `claude auth login` is a real node child standing
-// in for the CLI (it calls $BROWSER, then writes the login the way the real
-// one does); `account chrome` is a stub that records how it was called. The
-// HOME, state dir and scratch dir are throwaway. No network, no real Chrome.
+// `claudectl account login NAME | --expired --devtools`: the DevTools path
+// (NAME's own Chrome, Authorize clicked over a loopback port), in a
+// throwaway config dir, while the live login stays byte-for-byte as it was.
+// The world is tests/login-world.js; the default (incognito) path is
+// tests/account-login-plain.test.js.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {spawn as nodeSpawn} from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -14,120 +12,19 @@ import path from 'node:path';
 import {openAccountChrome} from '../claude-code/account-chrome.js';
 import {main} from '../claude-code/account-cli.js';
 import {DROPPED_ENV} from '../claude-code/account-exec.js';
-import {browserScript, openAccountLogin} from '../claude-code/account-login.js';
+import {browserScript} from '../claude-code/account-login-devtools.js';
+import {openAccountLogin} from '../claude-code/account-login.js';
 import {authorizeStep, clickAuthorize, pageSays, pastedCode, where} from '../claude-code/authorize-click.js';
 import {openStore} from '../claude-code/accounts.js';
-import {account, creds, fakeSecurity, sha256Hex, world} from './accounts-world.js';
-
-// The fake `claude auth login`: records what it saw, opens $BROWSER, then
-// signs in as the --email account (MODE=other: someone else; MODE=none:
-// writes nothing), or exits EXIT, or hangs (MODE=hang). MODE=click waits for
-// the fake page's Authorize click first; MODE=code reads the pasted code from
-// stdin (kept in REPORT.code) first.
-const CLAUDE = `
-const fs = require('node:fs'), path = require('node:path'), {execFileSync} = require('node:child_process');
-const dir = process.env.CLAUDE_CONFIG_DIR;
-const args = process.argv.slice(2);
-const email = args[args.indexOf('--email') + 1];
-const tag = email.split('@')[0];
-fs.writeFileSync(process.env.REPORT + '.' + tag, JSON.stringify({dir, args, env: Object.keys(process.env),
-  mode: (fs.statSync(dir).mode & 0o777).toString(8), entries: fs.readdirSync(dir)}));
-if (process.env.MODE !== 'nobrowser') execFileSync(process.env.BROWSER, [process.env.AUTH_URL]);
-if (process.env.MODE === 'hang' || process.env.MODE === 'nobrowser') setTimeout(() => {}, 60000);
-else if (process.env.MODE === 'click') {
-  const t = setInterval(() => { if (fs.existsSync(process.env.REPORT + '.clicked')) { clearInterval(t); signIn(); } }, 20);
-} else if (process.env.MODE === 'code') {
-  let buf = '';
-  process.stdin.on('data', (d) => { buf += d; if (buf.includes('\\n')) {
-    fs.writeFileSync(process.env.REPORT + '.code', buf.trim()); process.stdin.destroy(); signIn(); } });
-} else signIn();
-function signIn() {
-if (process.env.MODE === 'hang' || process.env.MODE === 'nobrowser') return;
-else if (tag.startsWith('beta')) process.exit(2);
-else if (process.env.EXIT) process.exit(Number(process.env.EXIT));
-else if (process.env.MODE !== 'none') {
-  const who = process.env.MODE === 'other' ? 'someone' : tag;
-  if (process.env.MODE !== 'account-only') fs.writeFileSync(path.join(dir, '.credentials.json'), JSON.stringify({claudeAiOauth: {
-    accessToken: 'at-new-' + who, refreshToken: 'rt-new-' + who,
-    expiresAt: Date.now() + 8 * 3600e3, subscriptionType: 'max'}}), {mode: 0o600});
-  fs.writeFileSync(path.join(dir, '.claude.json'),
-    JSON.stringify({oauthAccount: {accountUuid: 'u-' + who, emailAddress: who + '@example.com'}}));
-}
-}
-`;
-// The URL the fake CLI hands $BROWSER: what the real one sends, state included.
-const STATE = 'st-Xy_9';
-const AUTH_URL = `https://claude.com/cai/oauth/authorize?code=true&redirect_uri=http%3A%2F%2Flocalhost%3A1234%2Fcallback&state=${STATE}`;
-// The fake claudectl.js the browser script runs: `account chrome NAME --url=U`.
-const CHROME = `
-require('node:fs').writeFileSync(process.env.REPORT + '.chrome',
-  JSON.stringify({argv: process.argv.slice(2), conf: process.env.CLAUDE_CONFIG_DIR ?? null}));
-if (process.env.CHROME_FAIL) { console.error('claudectl: Google Chrome not found'); process.exit(1); }
-`;
-
-/** Live login PRO, saved PRO, a dead PERSO (no refresh token left). */
-// NAME's Chrome cookie store with a claude.ai sessionKey (or not): only the
-// name and dates are ever read, as Chrome lays them out.
-const SQLITE = process.getBuiltinModule?.('node:sqlite');
-function cookies(dir, rows) {
-  fs.mkdirSync(path.join(dir, 'Default'), {recursive: true});
-  const db = new SQLITE.DatabaseSync(path.join(dir, 'Default', 'Cookies'));
-  db.exec('CREATE TABLE cookies (host_key TEXT, name TEXT, value TEXT, expires_utc INTEGER, has_expires INTEGER)');
-  const add = db.prepare('INSERT INTO cookies VALUES (?, ?, ?, ?, ?)');
-  for (const r of rows) add.run(r.host ?? '.claude.ai', r.name ?? 'sessionKey', 'x', r.expires ?? 0, r.hasExpires ?? 0);
-  db.close();
-}
-const chromeTime = (ms) => (BigInt(ms) + 11_644_473_600_000n) * 1000n;
-
-function setup({env = {}, host = true, platform = 'linux', exec = null, onChild = null, signedIn = true,
-  chromeBin = null} = {}) {
-  const w = world();
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'cu-login-'));
-  const report = path.join(scratch, 'report');
-  const claude = path.join(scratch, 'claude.cjs');
-  const chrome = path.join(scratch, 'claudectl.cjs');
-  fs.writeFileSync(claude, CLAUDE);
-  fs.writeFileSync(chrome, CHROME);
-  // `account chrome` must find a Chrome and the live native host to plan
-  const bin = path.join(scratch, 'bin');
-  fs.mkdirSync(bin);
-  fs.writeFileSync(path.join(bin, 'google-chrome'), '#!/bin/sh\n', {mode: 0o755});
-  if (host) {
-    fs.mkdirSync(path.join(w.home, '.claude', 'chrome'));
-    fs.writeFileSync(path.join(w.home, '.claude', 'chrome', 'chrome-native-host'), '#!/bin/sh\n', {mode: 0o755});
-  }
-  const spawned = [];
-  const io = {...w.io, platform, tmpdir: path.join(scratch, 'run'), env: {...env, REPORT: report, AUTH_URL}, pid: 5151,
-    claudeBin: '/fake/claude', claudectlJs: chrome, toolDirs: [bin], ...(exec ? {exec} : {}),
-    ...(chromeBin ? {chromeBin} : {}),
-    spawn: (cmd, args, opts) => {
-      spawned.push({cmd, args});
-      const child = nodeSpawn(process.execPath, [claude, ...args], opts);
-      if (onChild) onChild(child, opts);
-      return child;
-    }};
-  const s = openStore(io);
-  s.saveCurrent('PRO');
-  s.writeProfile({version: 1, name: 'PERSO', account: account('perso'),
-    credentials: {...creds('perso', {refreshToken: undefined, expiresAt: w.io.nowMs - 1}), mcpOAuth: {x: 1}}});
-  if (signedIn && SQLITE) cookies(openAccountChrome(io).plan('PERSO').dir, [{}]);
-  const snapshot = () => ({
-    creds: fs.readFileSync(path.join(w.home, '.claude', '.credentials.json'), 'utf8'),
-    cfg: fs.readFileSync(path.join(w.home, '.claude.json'), 'utf8'),
-  });
-  const read = (suffix) => JSON.parse(fs.readFileSync(`${report}.${suffix}`, 'utf8'));
-  return {...w, s, io, spawned, snapshot, read,
-    left: () => (fs.existsSync(io.tmpdir) ? fs.readdirSync(io.tmpdir) : []),
-    login: (extraEnv = {}, opts = {}) => openAccountLogin({...io, env: {...io.env, ...extraEnv}})
-      .login('PERSO', opts)};
-}
+import {account, creds, fakeSecurity, sha256Hex} from './accounts-world.js';
+import {AUTH_URL, SQLITE, STATE, chromeTime, cookies, setup} from './login-world.js';
 
 test('login: NAME is signed in again in a throwaway dir; the live login and every other profile untouched', async () => {
   const hostile = Object.fromEntries(DROPPED_ENV.map((k) => [k, 'x']));
   const t = setup({env: hostile});
   const before = t.snapshot();
   const pro = fs.readFileSync(path.join(t.s.dir, 'PRO.json'), 'utf8');
-  const r = await t.login();
+  const r = await t.loginDevtools();
   assert.deepEqual(r, {name: 'PERSO', email: 'perso@example.com', tokenState: 'valid'});
   const saved = t.s.readProfile('PERSO');
   assert.equal(saved.credentials.claudeAiOauth.refreshToken, 'rt-new-perso');
@@ -147,7 +44,7 @@ test('login: NAME is signed in again in a throwaway dir; the live login and ever
 
 test('login: the browser step opens NAME\'s Chrome as the caller, never as the throwaway dir', async () => {
   const t = setup();
-  await t.login();
+  await t.loginDevtools();
   assert.deepEqual(t.read('chrome'), {argv: ['account', 'chrome', 'PERSO', '--only', '--devtools',
     `--url=${AUTH_URL}`], conf: null}, 'the caller had no CLAUDE_CONFIG_DIR: none');
 });
@@ -156,7 +53,7 @@ test('login: a sign-in as another account is not saved, and NAME stays byte-iden
   const t = setup();
   const file = path.join(t.s.dir, 'PERSO.json');
   const before = fs.readFileSync(file, 'utf8');
-  await assert.rejects(t.login({MODE: 'other'}), /PERSO: signed in as someone@example.com, not PERSO - nothing saved/);
+  await assert.rejects(t.loginDevtools({MODE: 'other'}), /PERSO: signed in as someone@example.com, not perso@example.com - nothing saved; pick that account on the Authorize page/);
   assert.equal(fs.readFileSync(file, 'utf8'), before);
   assert.deepEqual(t.left(), []);
 });
@@ -165,10 +62,10 @@ test('login: an exit code, no login left behind, or no Authorize in time saves n
   const t = setup();
   const file = path.join(t.s.dir, 'PERSO.json');
   const before = fs.readFileSync(file, 'utf8');
-  await assert.rejects(t.login({EXIT: '3'}), /PERSO: claude auth login exited 3, nothing saved/);
-  await assert.rejects(t.login({MODE: 'none'}), /PERSO: the sign-in left no login behind, nothing saved/);
-  await assert.rejects(t.login({MODE: 'hang'}, {waitS: 1}), /PERSO: no Authorize within 1s, nothing saved/);
-  await assert.rejects(t.login({CHROME_FAIL: '1'}),
+  await assert.rejects(t.loginDevtools({EXIT: '3'}), /PERSO: claude auth login exited 3, nothing saved/);
+  await assert.rejects(t.loginDevtools({MODE: 'none'}), /PERSO: the sign-in left no login behind, nothing saved/);
+  await assert.rejects(t.loginDevtools({MODE: 'hang'}, {waitS: 1}), /PERSO: no Authorize within 1s, nothing saved/);
+  await assert.rejects(t.loginDevtools({CHROME_FAIL: '1'}),
     /exited 1, nothing saved \(Chrome did not open: Google Chrome not found\)/);
   assert.equal(fs.readFileSync(file, 'utf8'), before);
   assert.deepEqual(t.left(), [], 'the dir is removed on every path');
@@ -180,8 +77,8 @@ test('login: the live login, an unknown name and a browser step that cannot happ
   await assert.rejects(l.login('PRO'), /PRO is the current login/);
   await assert.rejects(l.login('NOPE'), /no saved account named NOPE/);
   const u = setup({host: false});
-  await assert.rejects(u.login(), /no Claude Code native host at .*chrome-native-host/);
-  await assert.rejects(openAccountLogin({...t.io, toolDirs: []}).login('PERSO'), /Google Chrome not found/);
+  await assert.rejects(u.loginDevtools(), /no Claude Code native host at .*chrome-native-host/);
+  await assert.rejects(openAccountLogin({...t.io, toolDirs: []}).login('PERSO', {devtools: true}), /Google Chrome not found/);
   assert.deepEqual([...t.spawned, ...u.spawned], []);
   assert.deepEqual([...t.left(), ...u.left()], []);
 });
@@ -208,7 +105,7 @@ test('login: on macOS the new login is read from the dir\'s own Keychain item, w
   const t = setup({platform: 'darwin', exec, onChild,
     chromeBin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'});
   t.s = openStore(t.io);
-  const r = await t.login({MODE: 'account-only'});
+  const r = await t.loginDevtools({MODE: 'account-only'});
   assert.equal(r.tokenState, 'valid');
   assert.equal(t.s.readProfile('PERSO').credentials.claudeAiOauth.refreshToken, 'rt-mac-perso');
   assert.deepEqual(deleted, [svc], 'exactly the dir\'s own item is deleted');
@@ -219,7 +116,7 @@ test('login CLI: --dry-run says what would run and spawns nothing; bad usage is 
   const t = setup();
   let text = '';
   const io = {...t.io, stdout: (s) => { text += s; }};
-  assert.equal(await main(['login', 'PERSO', '--dry-run'], io), 0);
+  assert.equal(await main(['login', 'PERSO', '--devtools', '--dry-run'], io), 0);
   assert.match(text, /^PERSO: would run claude auth login --email perso@example.com in a throwaway config dir/);
   assert.deepEqual(t.spawned, []);
   for (const bad of [[], ['PERSO', '--expired'], ['A', 'B'], ['PERSO', '--wait=0'], ['PERSO', '--wait=x']]) {
@@ -236,7 +133,7 @@ test('login CLI: --expired signs in every dead saved login, the live one aside, 
   let text = '';
   const io = {...t.io, stdout: (s) => { text += s; }};
   assert.deepEqual(await openAccountLogin(io).expired(), ['BETA', 'PERSO']);
-  assert.equal(await main(['login', '--expired', '--json'], io), 1, 'one failure fails the run');
+  assert.equal(await main(['login', '--expired', '--devtools', '--json'], io), 1, 'one failure fails the run');
   const rows = JSON.parse(text);
   assert.deepEqual(rows.map((r) => [r.name, r.ok]), [['BETA', false], ['PERSO', true]]);
   assert.equal(t.s.readProfile('PERSO').credentials.claudeAiOauth.refreshToken, 'rt-new-perso');
@@ -255,7 +152,7 @@ test('browserScript: every value is quoted; the URL is the one argument', () => 
 
 test('login: a profile signed out of claude.ai is refused before anything runs, with the sign-in step', async () => {
   const t = setup({signedIn: false});
-  await assert.rejects(t.login(), /PERSO: its Chrome is not signed in to claude.ai - sign in there first \(`claudectl account chrome PERSO --url=https:\/\/claude.ai\/login`/);
+  await assert.rejects(t.loginDevtools(), /PERSO: its Chrome is not signed in to claude.ai - sign in there first \(`claudectl account chrome PERSO --url=https:\/\/claude.ai\/login`/);
   assert.deepEqual(t.spawned, []);
   assert.deepEqual(t.left(), []);
 });
@@ -512,7 +409,7 @@ test('login: a Cloudflare check before Authorize is waited on, said once, then N
   t.io.devtools = f.devtools;
   t.io.authorizeTimeouts = FAST;
   const manual = [];
-  const r = await t.login({}, {waitS: 20, onManual: (p, why) => manual.push([p.name, why])});
+  const r = await t.loginDevtools({}, {waitS: 20, onManual: (p, why) => manual.push([p.name, why])});
   assert.equal(r.tokenState, 'valid');
   assert.equal(manual.length, 1);
   assert.match(manual[0][1], /^Cloudflare check: /);
@@ -526,7 +423,7 @@ test('login: a Cloudflare check still up at --wait is named as the step, after t
   const file = path.join(t.s.dir, 'PERSO.json');
   const before = fs.readFileSync(file, 'utf8');
   const started = Date.now();
-  await assert.rejects(t.login({}, {waitS: 2}), /^Error: PERSO: Cloudflare check not passed within 2s, nothing saved$/);
+  await assert.rejects(t.loginDevtools({}, {waitS: 2}), /^Error: PERSO: Cloudflare check not passed within 2s, nothing saved$/);
   assert.ok(Date.now() - started >= 1900, 'the CLI was not stopped before --wait');
   assert.equal(fs.readFileSync(file, 'utf8'), before);
   assert.deepEqual(t.left(), []);
@@ -540,7 +437,7 @@ test('login: a second Cloudflare check still up at --wait is named too; its line
   t.io.devtools = f.devtools;
   t.io.authorizeTimeouts = {...FAST, button: 5000};
   const manual = [];
-  await assert.rejects(t.login({}, {waitS: 2, onManual: (p, why) => manual.push(why)}),
+  await assert.rejects(t.loginDevtools({}, {waitS: 2, onManual: (p, why) => manual.push(why)}),
     /^Error: PERSO: Cloudflare check not passed within 2s, nothing saved$/);
   assert.equal(manual.length, 1);
 });
@@ -553,7 +450,7 @@ test('login: no click by hand - the driver clicks, the CLI\'s callback lands, NA
   }});
   t.io.devtools = f.devtools;
   t.io.authorizeTimeouts = FAST;
-  const r = await t.login({}, {waitS: 20});
+  const r = await t.loginDevtools({}, {waitS: 20});
   assert.equal(r.tokenState, 'valid');
   assert.equal(t.s.readProfile('PERSO').credentials.claudeAiOauth.refreshToken, 'rt-new-perso');
   assert.ok(f.log.includes('Input.dispatchMouseEvent:mouseReleased@400,600'));
@@ -567,7 +464,7 @@ test('login: a code page\'s code goes to the CLI\'s stdin, and into no message',
   }}).devtools;
   t.io.authorizeTimeouts = FAST;
   let said = '';
-  const r = await t.login({}, {waitS: 20, onWaiting: (p) => { said += JSON.stringify(p); }});
+  const r = await t.loginDevtools({}, {waitS: 20, onWaiting: (p) => { said += JSON.stringify(p); }});
   assert.equal(r.tokenState, 'valid');
   assert.equal(fs.readFileSync(`${t.io.env.REPORT}.code`, 'utf8'), `C1#${STATE}`);
   assert.ok(!said.includes('C1'));
@@ -580,7 +477,7 @@ test('login: a failed step stops the CLI at once and names the step; nothing sav
   const file = path.join(t.s.dir, 'PERSO.json');
   const before = fs.readFileSync(file, 'utf8');
   const started = Date.now();
-  await assert.rejects(t.login({}, {waitS: 60}),
+  await assert.rejects(t.loginDevtools({}, {waitS: 60}),
     /^Error: PERSO: Authorize stayed disabled for 0.3s \(window focused: true\): "Claude Code would like to connect", nothing saved$/);
   assert.ok(Date.now() - started < 20_000, 'not the whole --wait');
   assert.equal(fs.readFileSync(file, 'utf8'), before);
@@ -592,7 +489,7 @@ test('login: Chrome already open without DevTools: the click is the human\'s, sa
   t.io.devtools = fakePage({port: null}).devtools;
   t.io.authorizeTimeouts = FAST;
   const manual = [];
-  await assert.rejects(t.login({}, {waitS: 2, onManual: (p, why) => manual.push([p.name, why])}),
+  await assert.rejects(t.loginDevtools({}, {waitS: 2, onManual: (p, why) => manual.push([p.name, why])}),
     /PERSO: no Authorize within 2s, nothing saved/);
   assert.deepEqual(manual, [['PERSO', 'its Chrome has no DevTools port of this run (it was already open) - click inside that window, then Authorize']]);
 });
@@ -620,7 +517,7 @@ test('login: the Chrome it started with a DevTools port is closed after; one alr
       }
       return orig(cmd, args, opts);
     })(t.io.spawn);
-    await t.login({}, {waitS: 20});
+    await t.loginDevtools({}, {waitS: 20});
     assert.deepEqual(closed, running ? [] : ['Browser.close'], running ? 'not ours' : 'ours');
   }
 });
@@ -649,7 +546,7 @@ test('login: a CLI that never calls BROWSER is said, not silently waited on', as
   const t = setup({env: {MODE: 'nobrowser'}});
   t.io.authorizeTimeouts = {...FAST, url: 200};
   const manual = [];
-  await assert.rejects(openAccountLogin(t.io).login('PERSO', {waitS: 2, onManual: (p, why) => manual.push(why)}),
+  await assert.rejects(openAccountLogin(t.io).login('PERSO', {devtools: true, waitS: 2, onManual: (p, why) => manual.push(why)}),
     /no Authorize within 2s/);
   assert.deepEqual(manual, ['the CLI opened no page through BROWSER - follow its own browser step']);
 });

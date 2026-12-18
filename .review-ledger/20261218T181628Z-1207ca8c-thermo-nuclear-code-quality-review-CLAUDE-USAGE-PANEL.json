@@ -1,0 +1,28 @@
+{
+ "ts": "2026-12-18T18:16:28Z",
+ "skill": "thermo-nuclear-code-quality-review",
+ "session": "1207ca8c-55f9-4296-96d1-3974bb09c038",
+ "verdict": "fixed",
+ "findings_open": 0,
+ "report": "/tmp/claude-1000/s/807030995945/scratchpad/review-login-incognito-2.md",
+ "reason": "",
+ "fallback": false,
+ "repos": [
+  {
+   "repo": "CLAUDE-USAGE-PANEL",
+   "remote": "git@github.com:fschmutz/CLAUDE-USAGE-PANEL.git",
+   "from": "cdd1486470066ad0dc1474252a9ee5934fc8f547",
+   "to": "2055a7339ca5b72be5aa00daee2682169b0e9c58",
+   "commits": [
+    {
+     "sha": "146da8c8ea87c7d4547a835fdea144af0847c781",
+     "patch_id": "5a494eaac11208c24caf50fa1bf2b4497b395200"
+    },
+    {
+     "sha": "2055a7339ca5b72be5aa00daee2682169b0e9c58",
+     "patch_id": "08d07d0e11a0cc08cf2cca55f3d209333350ef95"
+    }
+   ]
+  }
+ ]
+}

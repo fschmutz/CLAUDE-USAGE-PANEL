@@ -1,0 +1,36 @@
+{
+ "ts": "2026-12-18T18:10:16Z",
+ "skill": "security-audit",
+ "session": "1207ca8c-55f9-4296-96d1-3974bb09c038",
+ "verdict": "fixed",
+ "findings_open": 0,
+ "report": "/tmp/claude-1000/s/807030995945/scratchpad/review-login-incognito.md",
+ "reason": "",
+ "fallback": false,
+ "repos": [
+  {
+   "repo": "CLAUDE-USAGE-PANEL",
+   "remote": "git@github.com:fschmutz/CLAUDE-USAGE-PANEL.git",
+   "from": "b70ef02e7c7d9dc72d58301369b370c38c26dce0",
+   "to": "a7a4a83695a6942f1985fde5e6804254898efaba",
+   "commits": [
+    {
+     "sha": "b2da5d3a50f0ab7707c3299f9d6254e3b55c775f",
+     "patch_id": "fc10bd17ebd82c7b41056869d900bcdbdc704fdc"
+    },
+    {
+     "sha": "3a80b2323b9d58453728f08dbc07342e601be498",
+     "patch_id": "954b353bbf9c40878724537648c661f8abd3021c"
+    },
+    {
+     "sha": "1a496b9394fe03ed6712e55b63932b9dc5a7bd7b",
+     "patch_id": "4c1bc85e9d004f3d55fd62a45915e28542618fa1"
+    },
+    {
+     "sha": "a7a4a83695a6942f1985fde5e6804254898efaba",
+     "patch_id": "62b38a3af085ab4e37f980e7cfee348d9b9ea855"
+    }
+   ]
+  }
+ ]
+}

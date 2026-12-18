@@ -334,45 +334,66 @@ not be secure" (measured 2026-11-09).
 A saved login whose refresh token is gone (`expired`) or refused
 (`refresh-failed`) cannot be refreshed: only a new sign-in helps.
 `claudectl account login NAME` does it without touching the current login:
-`claude auth login --email <NAME's email>` runs in a throwaway config dir, and
-its browser step opens in NAME's own Chrome (`account chrome --devtools`,
-above), which is already signed in to claude.ai as NAME. The command drives
-that page through a loopback DevTools port: it brings the window to the front,
-clicks Authorize, and follows the redirect to the CLI's localhost callback,
-which ends the login by itself; the new credentials go into NAME's profile and
-that Chrome is closed, every window of it (the DevTools port must not outlive
-the login). A Chrome of NAME that was already running is left alone. A code
-page instead of the redirect has its one-time code handed to the CLI's stdin,
-never printed. A failure names its step: page not loaded, signed out, button
-missing, Authorize stayed disabled, click with no redirect (with what the page
-says), Cloudflare check not passed, callback refused.
-
-Why the window must have focus: claude.ai keeps Authorize disabled until its
-window has held focus for 700 ms, and disables it again on blur. A window a
-background process opens on GNOME Wayland gets no focus, so the button stays
-greyed and a first click only focuses the window (measured 2026-11-22; the
-CLI itself was alive, listening on 127.0.0.1, redirect_uri localhost).
-
-Three steps stay a human's, and the command says so and keeps waiting: the
-click when NAME's Chrome was already open without DevTools (click inside the
-window, then Authorize), a Cloudflare "Performing security verification" page
-claude.ai may show before Authorize (seen 2026-12-18; tick the check in that
-window or let it pass, and the click goes on by itself; still up when `--wait`
-runs out, the login fails as "Cloudflare check not passed"), and the hCaptcha
-challenge claude.ai answers a DevTools click with (measured 2026-11-22: every
-time, `navigator.webdriver` being true there). Neither check is ever touched
-by the command. NAME's Chrome must hold a claude.ai
-session first (a live `sessionKey` cookie, read by name and date only from a
-copy of the profile's cookie store); signed out, the command stops at once and
-names the sign-in step instead of waiting. The page opens alone
-(`account chrome --only`), never with the sign-in or Web Store tabs. A sign-in that comes back as another
-account is not saved, and the current login is refused (Claude Code holds it:
+`claude auth login --email <NAME's email>` runs in a throwaway config dir
+(private, removed on every exit path), and its browser step opens in a plain
+Google Chrome incognito window (`google-chrome --incognito URL` on Linux,
+`open -na "Google Chrome" --args --incognito URL` on macOS), with no DevTools
+port and no profile of ours. Sign in there (the emailed link, or the 6-digit
+code claude.ai shows when the link opened in your normal Chrome), then click
+Authorize: the CLI's localhost callback ends the login and the new credentials
+go into NAME's profile. The page's URL is printed as well, for when no window
+opens (or no Chrome is found). Incognito windows share one claude.ai session,
+so close the ones signed in as someone else first; `--expired` stops between
+two accounts for it (press Enter at the terminal once the windows are closed).
+A login that comes back
+with another email than NAME's saved one, or as another account, is refused
+and nothing is saved. The current login is refused too (Claude Code holds it:
 run `claude auth login` directly).
+
+Proven on Linux (2026-12-18: the real `claude auth login` hands its page to
+`$BROWSER`). On macOS the window opens through `open -na` only if the CLI
+there does the same, which is not proven yet: if it opens the default browser
+itself, no URL is printed (the command says "the CLI opened no page through
+BROWSER"); sign in in that window, or copy its address into a private window.
+The email check still refuses another account.
+
+Why not the DevTools click by default: claude.ai's Cloudflare check
+("Performing security verification") never clears in a Chrome driven over
+DevTools (seen 2026-12-18: two 600 s waits, nothing saved), and passes in a
+plain one.
+
+`--devtools` keeps the older path: the page opens in NAME's own Chrome
+(`account chrome --devtools`, above), already signed in to claude.ai as NAME,
+and the command drives it through a loopback DevTools port: it brings the
+window to the front, clicks Authorize, and follows the redirect to the CLI's
+localhost callback; that Chrome is then closed, every window of it (the
+DevTools port must not outlive the login). A Chrome of NAME that was already
+running is left alone. A code page instead of the redirect has its one-time
+code handed to the CLI's stdin, never printed. A failure names its step: page
+not loaded, signed out, button missing, Authorize stayed disabled, click with
+no redirect (with what the page says), Cloudflare check not passed, callback
+refused.
+
+Why the window must have focus there: claude.ai keeps Authorize disabled until
+its window has held focus for 700 ms, and disables it again on blur. A window a
+background process opens on GNOME Wayland gets no focus, so the button stays
+greyed and a first click only focuses the window (measured 2026-11-22).
+
+Three steps stay a human's on that path, said when they happen while the wait
+goes on: the click when NAME's Chrome was already open without DevTools, the
+Cloudflare page (still up when `--wait` runs out, the login fails as
+"Cloudflare check not passed"), and the hCaptcha challenge claude.ai answers a
+DevTools click with (measured 2026-11-22: every time, `navigator.webdriver`
+being true there). Neither check is ever touched by the command. NAME's Chrome
+must hold a claude.ai session first (a live `sessionKey` cookie, read by name
+and date only from a copy of the profile's cookie store); signed out, the
+command stops at once and names the sign-in step. The page opens alone
+(`account chrome --only`), never with the sign-in or Web Store tabs.
 
 `claudectl account login --expired` does the same for every saved login a new
 sign-in would repair (it fetches usage first, so a refused token counts),
 one after the other; one that fails or times out does not stop the rest.
-`--wait=S` gives up on a missing click after S seconds (default 600),
+`--wait=S` gives up on a sign-in still missing after S seconds (default 600),
 `--dry-run` only says what would run. With claudectl installed, the panels'
 "Copy sign-in command" button copies `claudectl account login NAME`; without
 it, `claude auth login`, which replaces the current login.

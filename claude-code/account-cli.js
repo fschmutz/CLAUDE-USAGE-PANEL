@@ -9,6 +9,7 @@ import {DEFAULT_WAIT_S, openAccountLogin} from './account-login.js';
 import {openStore} from './accounts.js';
 import {checkMoves} from './move-check.js';
 import {nowOf} from './paths.js';
+import {typedOnTerminal} from './tty.js';
 import {tokenState} from '../claude-usage-panel@fschmutz.github.io/lib/pure/accounts.js';
 import {usageReading} from '../claude-usage-panel@fschmutz.github.io/lib/pure/usage.js';
 
@@ -28,8 +29,8 @@ export const HELP = `claudectl account - named Claude Code accounts, switch with
   claudectl account chrome [NAME] [--url=U] [--dry-run] [--check [--json]]
                                               an isolated Chrome signed in to claude.ai as NAME
                                               (default: the current login); --check probes it
-  claudectl account login NAME|--expired [--wait=S] [--dry-run] [--json]
-                                              a fresh sign-in for a dead saved login, Authorize clicked for you
+  claudectl account login NAME|--expired [--devtools] [--wait=S] [--dry-run] [--json]
+                                              a fresh sign-in for a dead saved login, in an incognito Chrome window
 
 Names: letters, digits, . _ - (e.g. PRO, PERSO), case-insensitive. Running
 Claude Code sessions keep their old login until restarted. Saved logins are
@@ -100,26 +101,29 @@ the other, to tell which one the extension answers. Each probe is a short
 Exit 0 only when CONNECTED.`,
   login: `A fresh sign-in for saved account NAME (or, with --expired, for every
 saved login whose token is gone or refused, the current one aside), the
-current login untouched. \`claude auth login\` runs in a throwaway config dir
-and opens its page in NAME's own Chrome (\`account chrome --devtools\`,
-signed in to claude.ai as NAME), which it drives through a loopback DevTools
-port: focuses the window (Authorize stays disabled until it has focus),
-clicks Authorize, follows the redirect to the CLI's localhost callback (or
-hands it the code a code page shows, never printed), then closes that
-Chrome. A failure names its step (page not loaded, signed out, button
-missing, Authorize stayed disabled, click with no redirect, Cloudflare check
-not passed, callback refused). Three steps stay a human's, said when they
-happen, the wait going on: the click when NAME's Chrome was already open
-without DevTools, a Cloudflare check claude.ai may show before Authorize
-(tick it in that window or let it pass; never touched here), and the
-hCaptcha challenge claude.ai may answer the click with (it does on a click
-made through DevTools). The login is saved into NAME. A login that comes
-back as another account is not saved.
+current login untouched. \`claude auth login --email <NAME's email>\` runs in
+a throwaway config dir and opens its page in a plain Google Chrome incognito
+window (no DevTools, so claude.ai's Cloudflare check passes). Sign in there
+(the emailed link, or the 6-digit code claude.ai shows when the link opened in
+another window), then click Authorize; the CLI's localhost callback ends the
+login and it is saved into NAME. The page's URL is printed too, for when no
+window opens. Incognito windows share one claude.ai session: close the ones
+signed in as someone else first (--expired asks for it, Enter at the
+terminal, between two accounts). A login that comes back with another email
+than NAME's, or as another account, is not saved.
+--devtools instead opens the page in NAME's own Chrome (\`account chrome
+--devtools\`, signed in to claude.ai as NAME) and drives it through a loopback
+DevTools port: focuses the window, clicks Authorize, follows the redirect (or
+hands the CLI the code a code page shows, never printed), then closes that
+Chrome. A failure names its step (page not loaded, signed out, button missing,
+Authorize stayed disabled, click with no redirect, Cloudflare check not
+passed, callback refused). claude.ai's Cloudflare check may never clear there.
 --wait=S gives up after S seconds (default ${DEFAULT_WAIT_S}). --dry-run says what would run.
 The current login itself is refused (run \`claude auth login\` directly).
 Ctrl-C stops the batch. --json prints one row per account: {name, ok, email,
 tokenState} or {name, ok: false, error}, and {name, email, dryRun} with
---dry-run. Exit 0 when every sign-in landed (or none was needed), else 1.`,
+--dry-run; the URL goes to stderr under --json. Exit 0 when every sign-in
+landed (or none was needed), else 1.`,
   refresh: `Refreshes the stored token of NAME, or of every saved login. The login
 Claude Code uses now is never refreshed here: Claude Code holds the same
 single-use refresh token.`,
@@ -286,7 +290,6 @@ export async function main(argv, io = {}) {
   }
 }
 
-/** `account login NAME | --expired [--wait=S] [--dry-run] [--json]`. */
 const signedInText = (v) => (v === true ? 'signed in' : v === false ? 'NOT signed in' : 'unknown');
 
 /** `account chrome [NAME] [--url=U] [--only] [--devtools] [--dry-run] [--check [--json]]`. */
@@ -337,15 +340,42 @@ async function chromeCmd(argv, io, out) {
   return 0;
 }
 
+/** What a login says about where its page opens: {dryRun, waiting}. */
+function describe(p, waitS) {
+  if (p.browser.kind === 'devtools') {
+    return {dryRun: `${p.name}'s Chrome, Authorize clicked over DevTools`,
+      waiting: `${p.name}'s Chrome opens on the sign-in page, Authorize is clicked there (waiting ${waitS}s)`};
+  }
+  const {opener} = p.browser;
+  return {
+    dryRun: opener ? `an incognito Chrome window (${opener.join(' ')} URL), no DevTools`
+      : 'no window (Google Chrome not found): the URL is printed',
+    waiting: `${opener ? 'an incognito Chrome window opens' : 'Google Chrome not found - open the URL below'}: ` +
+      `sign in as ${p.email ?? p.name} (the emailed link, or the code claude.ai shows when the link opened ` +
+      `elsewhere), then click Authorize; close incognito windows signed in as anyone else first (waiting ${waitS}s)`,
+  };
+}
+
+/** Between two incognito sign-ins of a batch: they share one claude.ai
+ *  session, so the human closes the windows first (Enter at the terminal). */
+function pauseBetween(name, io, err) {
+  const typed = (io.typed ?? typedOnTerminal)(`${name}: close every incognito window ` +
+    '(they share one claude.ai session), then press Enter ');
+  if (typed === null) err(`${name}: no terminal to pause on - close every incognito window now\n`);
+}
+
+/** `account login NAME | --expired [--devtools] [--wait=S] [--dry-run] [--json]`. */
 async function login(argv, io, out) {
   const names = argv.filter((a) => !a.startsWith('--'));
   const all = argv.includes('--expired');
   const dry = argv.includes('--dry-run');
   const json = argv.includes('--json');
+  const devtools = argv.includes('--devtools');
+  const err = io.stderr ?? ((t) => process.stderr.write(t));
   const waitArg = argv.find((a) => a.startsWith('--wait='));
   const waitS = waitArg ? Number(waitArg.slice('--wait='.length)) : DEFAULT_WAIT_S;
   if (all === (names.length === 1) || names.length > 1 || !(Number.isInteger(waitS) && waitS > 0)) {
-    throw new Error('usage: claudectl account login NAME|--expired [--wait=S] [--dry-run] [--json]');
+    throw new Error('usage: claudectl account login NAME|--expired [--devtools] [--wait=S] [--dry-run] [--json]');
   }
   const l = openAccountLogin(io);
   const targets = all ? await l.expired() : names;
@@ -356,21 +386,24 @@ async function login(argv, io, out) {
   const rows = [];
   let failed = 0;
   // One login that fails (or times out) must not keep the others from theirs.
-  for (const name of targets) {
+  for (const [i, name] of targets.entries()) {
     try {
       if (dry) {
-        const p = l.plan(name);
+        const p = await l.plan(name, {devtools});
         rows.push({name: p.name, email: p.email, dryRun: true});
         if (!json) {
           out(`${p.name}: would run claude auth login${p.email ? ` --email ${p.email}` : ''} in a throwaway ` +
-            `config dir, its page in ${p.name}'s Chrome; the current login untouched\n`);
+            `config dir, its page in ${describe(p, waitS).dryRun}; the current login untouched\n`);
         }
         continue;
       }
-      const r = await l.login(name, {waitS, onWaiting: (p) => {
-        if (!json) out(`${p.name}: ${p.name}'s Chrome opens on the sign-in page, Authorize is clicked there (waiting ${waitS}s)\n`);
+      if (i > 0 && !devtools) pauseBetween(name, io, err);
+      const r = await l.login(name, {devtools, waitS, onWaiting: (p) => {
+        if (!json) out(`${p.name}: ${describe(p, waitS).waiting}\n`);
       }, onManual: (p, why) => {
         if (!json) out(`${p.name}: ${why}\n`);
+      }, onUrl: (p, url) => {
+        (json ? err : out)(`${p.name}: no window? open in a private window: ${url}\n`);
       }});
       rows.push({...r, ok: true});
       if (!json) out(`${r.name}: signed in again (${r.email ?? 'unknown email'}), token ${r.tokenState}\n`);
