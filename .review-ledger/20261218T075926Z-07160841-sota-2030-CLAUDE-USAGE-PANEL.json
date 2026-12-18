@@ -1,0 +1,32 @@
+{
+ "ts": "2026-12-18T07:59:26Z",
+ "skill": "sota-2030",
+ "session": "07160841-b59a-4670-86db-2a4cb1d2ef19",
+ "verdict": "clean",
+ "findings_open": 0,
+ "report": "/tmp/claude-1000/s/617222234303/scratchpad/review-epipe.md",
+ "reason": "",
+ "fallback": false,
+ "repos": [
+  {
+   "repo": "CLAUDE-USAGE-PANEL",
+   "remote": "git@github.com:fschmutz/CLAUDE-USAGE-PANEL.git",
+   "from": "cb4481b716039c875bd0aa470f82f25470de5276",
+   "to": "ca4033496499f2037f1f3c9f647ca8642db60a8b",
+   "commits": [
+    {
+     "sha": "ed4d55ace5e0a63d3831c85dac272e3f53e7c35b",
+     "patch_id": "7d25d9e2cd95b6b26b495a5e9d87fd6faf969d2b"
+    },
+    {
+     "sha": "fc1640c79a2c722c80993fdaa8fe2d7748600ad0",
+     "patch_id": "0a59a2ec2967994c895e5829318c09de77635f3d"
+    },
+    {
+     "sha": "ca4033496499f2037f1f3c9f647ca8642db60a8b",
+     "patch_id": "8b0f57c764cae78b58d16cf6081004a06fa09533"
+    }
+   ]
+  }
+ ]
+}
