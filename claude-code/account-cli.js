@@ -107,9 +107,11 @@ port: focuses the window (Authorize stays disabled until it has focus),
 clicks Authorize, follows the redirect to the CLI's localhost callback (or
 hands it the code a code page shows, never printed), then closes that
 Chrome. A failure names its step (page not loaded, signed out, button
-missing, Authorize stayed disabled, click with no redirect, callback
-refused). Two steps stay a human's, said when they happen, the wait going
-on: the click when NAME's Chrome was already open without DevTools, and the
+missing, Authorize stayed disabled, click with no redirect, Cloudflare check
+not passed, callback refused). Three steps stay a human's, said when they
+happen, the wait going on: the click when NAME's Chrome was already open
+without DevTools, a Cloudflare check claude.ai may show before Authorize
+(tick it in that window or let it pass; never touched here), and the
 hCaptcha challenge claude.ai may answer the click with (it does on a click
 made through DevTools). The login is saved into NAME. A login that comes
 back as another account is not saved.

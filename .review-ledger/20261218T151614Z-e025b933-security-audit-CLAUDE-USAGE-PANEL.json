@@ -1,0 +1,24 @@
+{
+ "ts": "2026-12-18T15:16:14Z",
+ "skill": "security-audit",
+ "session": "e025b933-8835-4947-8b71-75a3f2fe3871",
+ "verdict": "fixed",
+ "findings_open": 0,
+ "report": "",
+ "reason": "",
+ "fallback": false,
+ "repos": [
+  {
+   "repo": "CLAUDE-USAGE-PANEL",
+   "remote": "git@github.com:fschmutz/CLAUDE-USAGE-PANEL.git",
+   "from": "eea15d659af49c3df2954f785200dddbff8a62a8",
+   "to": "0e5ecdbf79c14fe4bf745e47184750ac9ea422ea",
+   "commits": [
+    {
+     "sha": "0e5ecdbf79c14fe4bf745e47184750ac9ea422ea",
+     "patch_id": "d4e884ce4bcac7d8ff94ede38f5cb451f9f04cba"
+    }
+   ]
+  }
+ ]
+}
