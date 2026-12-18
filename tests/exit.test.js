@@ -51,13 +51,20 @@ function seedSnapshots({dir, env}) {
 /** `node script args | reader` through a real shell pipe (a spawn() stdio is a socket,
  *  and node drops what nobody read from it once the child is gone). `reader` is
  *  shell; `fd` is the stream piped to it, the other one is kept whole. Paths go
- *  in the environment, never on the shell's command line. */
-function piped({dir, env}, [script, ...args], {reader = 'sleep 0.4; cat', fd = 1, input = ''} = {}) {
+ *  in the environment, never on the shell's command line. `feeder`, when set, is
+ *  shell writing the script's stdin (`$INPUT` holds `input`), so stdin can stay
+ *  open past the reader; `$GONE` and `$SEEN` are scratch paths for it. */
+function piped({dir, env}, [script, ...args], {reader = 'sleep 0.4; cat', fd = 1, input = '', feeder = null} = {}) {
     const other = path.join(dir, 'other');
     const rc = path.join(dir, 'rc');
     const streams = fd === 1 ? '2>"$OTHER"' : '2>&1 >"$OTHER"';
-    const r = spawnSync('/bin/sh', ['-c', `{ "$NODE" "$SCRIPT" "$@" ${streams}; echo $? >"$RC"; } | { ${reader}; }`, 'sh', ...args], {
-        env: {...env, NODE: process.execPath, SCRIPT: script, OTHER: other, RC: rc}, input, encoding: 'utf8', timeout: 20_000, maxBuffer: 64 * 1024 * 1024,
+    const feed = feeder ? `{ ${feeder}; } | ` : '';
+    const r = spawnSync('/bin/sh', ['-c', `${feed}{ "$NODE" "$SCRIPT" "$@" ${streams}; echo $? >"$RC"; } | { ${reader}; }`, 'sh', ...args], {
+        env: {
+            ...env, NODE: process.execPath, SCRIPT: script, OTHER: other, RC: rc,
+            ...(feeder ? {INPUT: input, GONE: path.join(dir, 'gone'), SEEN: path.join(dir, 'seen')} : {}),
+        },
+        input: feeder ? '' : input, encoding: 'utf8', timeout: 20_000, maxBuffer: 64 * 1024 * 1024,
     });
     assert.equal(r.error, undefined, 'the pipeline ended by itself');
     return {code: Number(fs.readFileSync(rc, 'utf8')), text: r.stdout, other: fs.readFileSync(other, 'utf8')};
@@ -142,14 +149,13 @@ test('mcp server: replies over the pipe buffer reach a slow reader whole after s
 test('mcp server: a client gone while stdin is still open is no crash', (t) => {
     // The reader leaves before stdin ends: the EPIPE lands before exitDrained
     // runs, so the server must hold stream errors from its first line, not
-    // from EOF (this raced under a loaded full suite).
-    const {dir, env} = home(t);
+    // from EOF (this raced under a loaded full suite). The feeder keeps stdin
+    // open until the reader is gone, so the order is forced, not timed.
+    const h = home(t);
     const input = Array.from({length: 100}, (_, id) => `${JSON.stringify({jsonrpc: '2.0', id: id + 1, method: 'tools/list'})}\n`).join('');
-    const other = path.join(dir, 'other');
-    const rc = path.join(dir, 'rc');
-    const r = spawnSync('/bin/sh', ['-c', '{ printf "%s" "$INPUT"; sleep 1; } | { "$NODE" "$SCRIPT" 2>"$OTHER"; echo $? >"$RC"; } | head -n 1 >/dev/null'], {
-        env: {...env, NODE: process.execPath, SCRIPT: MCP, OTHER: other, RC: rc, INPUT: input}, encoding: 'utf8', timeout: 20_000,
-    });
-    assert.equal(r.status, 0);
-    assert.deepEqual([Number(fs.readFileSync(rc, 'utf8')), fs.readFileSync(other, 'utf8')], [0, '']);
+    const feeder = 'printf "%s" "$INPUT"; i=0; while [ ! -e "$GONE" ] && [ $i -lt 150 ]; do sleep 0.1; i=$((i+1)); done; '
+        + '[ -e "$GONE" ] && : >"$SEEN"; sleep 0.3';
+    const r = piped(h, [MCP], {input, feeder, reader: 'head -n 1 >/dev/null; : >"$GONE"'});
+    assert.ok(fs.existsSync(path.join(h.dir, 'seen')), 'stdin was still open when the reader left');
+    assert.deepEqual([r.code, r.other], [0, '']);
 });
