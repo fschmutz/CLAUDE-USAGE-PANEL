@@ -22,7 +22,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const NAME = 'CLAUDE-USAGE-PANEL';
 // `fschmutz/<repo>`, `fschmutz.github.io/<repo>` and the regex-escaped
 // `fschmutz\/<repo>`, any case; the trailing guard keeps a longer name out.
-const SELF = /fschmutz(?:\.github\.io)?\\?\/(claude-usage-panel)(?![\w-])/gi;
+const SELF = /(?<![\w.-])fschmutz(?:\\?\.github\\?\.io)?\\?\/(claude-usage-panel)(?![\w-])/gi;
 
 /** Every misspelt self-reference in `text`, as `line:match`. */
 export function wrongSelfUrls(text) {
@@ -37,14 +37,16 @@ export function wrongSelfUrls(text) {
 
 /** The decoded `config=` payloads of every Cursor deeplink in an HTML page. */
 export function deeplinkConfigs(html) {
-    return [...html.matchAll(/cursor:\/\/[^"'\s]*[?&](?:amp;)?config=([A-Za-z0-9+/=]+)/g)]
-        .map(m => Buffer.from(m[1], 'base64').toString('utf8'));
+    return [...html.matchAll(/cursor:\/\/[^"'\s]*[?&](?:amp;)?config=([^"&'\s]+)/g)]
+        .map(m => Buffer.from(decodeURIComponent(m[1]), 'base64').toString('utf8'));
 }
 
-/** The `## [Unreleased]` section of a changelog, empty when absent. */
+/** The `## [Unreleased]` section of a changelog; throws when it is missing, so the check never reads nothing. */
 function unreleased(changelog) {
     const m = changelog.match(/^## \[Unreleased\][^\n]*\n([\s\S]*?)(?=^## \[|(?![\s\S]))/m);
-    return m ? m[1] : '';
+    if (!m)
+        throw new Error('CHANGELOG.md has no ## [Unreleased] section to check');
+    return m[1];
 }
 
 test('wrongSelfUrls flags every lowercase or mixed-case spelling, and only those', () => {
@@ -59,6 +61,8 @@ test('wrongSelfUrls flags every lowercase or mixed-case spelling, and only those
     assert.deepEqual(wrongSelfUrls(`${lower}@fschmutz.github.io/lib/pure`), [], 'the extension UUID');
     assert.deepEqual(wrongSelfUrls(`io.github.fschmutz.${lower}.update`), [], 'a bundle id');
     assert.deepEqual(wrongSelfUrls(`fschmutz/${lower}-extra`), [], 'another repo');
+    assert.deepEqual(wrongSelfUrls(`xfschmutz/${lower}`), [], 'another owner');
+    assert.deepEqual(wrongSelfUrls(`/fschmutz\\.github\\.io\\/${lower}/`), [`1:fschmutz\\.github\\.io\\/${lower}`], 'an escaped Pages host');
 });
 
 test('deeplinkConfigs decodes the Cursor config, so a lowercase spec inside base64 is caught', () => {
@@ -66,10 +70,16 @@ test('deeplinkConfigs decodes the Cursor config, so a lowercase spec inside base
     const html = `<a href="cursor://anysphere.cursor-deeplink/mcp/install?name=x&amp;config=${Buffer.from(cfg).toString('base64')}">`;
     assert.deepEqual(deeplinkConfigs(html), [cfg]);
     assert.equal(wrongSelfUrls(deeplinkConfigs(html)[0]).length, 1);
+    const encoded = encodeURIComponent(Buffer.from(cfg).toString('base64'));
+    assert.deepEqual(deeplinkConfigs(`<a href="cursor://x/install?config=${encoded}">`), [cfg], 'percent-encoded');
+});
+
+test('unreleased() refuses a changelog without the section instead of checking nothing', () => {
+    assert.throws(() => unreleased('# Changelog\n\n## [1.0.0]\n'), /no ## \[Unreleased\]/);
 });
 
 test(`every tracked file spells the repository ${NAME}`, () => {
-    const files = execFileSync('git', ['ls-files', '-z'], {cwd: ROOT, encoding: 'utf8'})
+    const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], {cwd: ROOT, encoding: 'utf8'})
         .split('\0').filter(Boolean);
     assert.ok(files.length > 100, 'git ls-files listed the tree');
     const found = [];
