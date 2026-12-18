@@ -1,0 +1,28 @@
+{
+ "ts": "2026-12-18T08:37:53Z",
+ "skill": "security-audit",
+ "session": "07160841-b59a-4670-86db-2a4cb1d2ef19",
+ "verdict": "clean",
+ "findings_open": 0,
+ "report": "/tmp/claude-1000/s/617222234303/scratchpad/final-review.md",
+ "reason": "",
+ "fallback": false,
+ "repos": [
+  {
+   "repo": "CLAUDE-USAGE-PANEL",
+   "remote": "git@github.com:fschmutz/CLAUDE-USAGE-PANEL.git",
+   "from": "ca4033496499f2037f1f3c9f647ca8642db60a8b",
+   "to": "745de7dd8a329f8caf745ddadeca0534208a0f7a",
+   "commits": [
+    {
+     "sha": "b1a9d73301abad911ccd2b926008e77ca6f21739",
+     "patch_id": "9160aac56f0c9a32c76db7f508b079bcf3a8b711"
+    },
+    {
+     "sha": "745de7dd8a329f8caf745ddadeca0534208a0f7a",
+     "patch_id": "2257b4fbfe5d8e45cb23074b15efcff68e298023"
+    }
+   ]
+  }
+ ]
+}
