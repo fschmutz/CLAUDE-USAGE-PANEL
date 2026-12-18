@@ -153,18 +153,36 @@ test('mcp server: a client gone while stdin is still open is no crash', (t) => {
     // open until the reader is gone, so the order is forced, not timed.
     const h = home(t);
     const input = Array.from({length: 100}, (_, id) => `${JSON.stringify({jsonrpc: '2.0', id: id + 1, method: 'tools/list'})}\n`).join('');
+    // After the reader is gone, one more request: its reply goes to a closed
+    // pipe before the server reads stdin again, so the EPIPE precedes EOF by
+    // construction, not by timing.
+    const late = JSON.stringify({jsonrpc: '2.0', id: 101, method: 'tools/list'});
     const feeder = 'printf "%s" "$INPUT"; i=0; while [ ! -e "$GONE" ] && [ $i -lt 150 ]; do sleep 0.1; i=$((i+1)); done; '
-        + '[ -e "$GONE" ] && : >"$SEEN"; sleep 0.3';
+        + `[ -e "$GONE" ] && : >"$SEEN"; printf '%s\\n' '${late}'; sleep 0.3`;
     const r = piped(h, [MCP], {input, feeder, reader: 'head -n 1 >/dev/null; : >"$GONE"'});
     assert.ok(fs.existsSync(path.join(h.dir, 'seen')), 'stdin was still open when the reader left');
     assert.deepEqual([r.code, r.other], [0, '']);
 });
 
-test('mcp server: a broken stdin is an end, not an unhandled crash', () => {
+function stdinError(t, errCode) {
     const code = `const {main} = await import(${JSON.stringify(pathToFileURL(MCP).href)});
 main();
-process.stdin.emit('error', Object.assign(new Error('read EIO'), {code: 'EIO'}));`;
-    const r = spawnSync(process.execPath, ['--input-type=module', '-e', code], {encoding: 'utf8', timeout: 20_000, stdio: ['pipe', 'pipe', 'pipe']});
+process.stdin.emit('error', Object.assign(new Error('read ${errCode}'), {code: '${errCode}'}));`;
+    return spawnSync(process.execPath, ['--input-type=module', '-e', code], {
+        env: home(t).env, encoding: 'utf8', timeout: 20_000, stdio: ['pipe', 'pipe', 'pipe'],
+    });
+}
+
+test('mcp server: a broken stdin is an end, not an unhandled crash', (t) => {
+    for (const errCode of ['EIO', 'ECONNRESET']) {
+        const r = stdinError(t, errCode);
+        assert.equal(r.error, undefined, 'the server ended by itself');
+        assert.deepEqual([r.status, r.stderr], [0, ''], errCode);
+    }
+});
+
+test('mcp server: any other stdin read fault still exits 1', (t) => {
+    const r = stdinError(t, 'EBADF');
     assert.equal(r.error, undefined, 'the server ended by itself');
-    assert.deepEqual([r.status, r.stderr], [0, '']);
+    assert.deepEqual([r.status, r.stderr], [1, '']);
 });

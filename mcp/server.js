@@ -154,6 +154,9 @@ class RpcError extends Error {
   }
 }
 
+/** stdin errors that mean the client left, as EPIPE does for stdout. */
+const CLIENT_GONE = new Set(['ECONNRESET', 'EIO']);
+
 function reply(id, body) {
   process.stdout.write(`${JSON.stringify({jsonrpc: '2.0', id, ...body})}\n`);
 }
@@ -167,8 +170,9 @@ export function main() {
   // (a tools/call mid-fetch) answer before exiting, not die mid-request.
   let pending = 0;
   let ended = false;
+  let code = 0;
   const maybeExit = () => {
-    if (ended && pending === 0) exitDrained(0);
+    if (ended && pending === 0) exitDrained(code);
   };
   process.stdin.setEncoding('utf8');
   process.stdin.on('data', chunk => {
@@ -210,14 +214,18 @@ export function main() {
         });
     }
   });
-  // A broken stdin (ECONNRESET on socket stdio, EIO from a torn-down pty) is
-  // the client gone: an end, not an unhandled crash.
+  // A broken stdin is an end, not an unhandled crash. ECONNRESET (socket
+  // stdio) or EIO (a torn-down pty) is the client gone, exit 0 like EOF; any
+  // other read fault still ends in 1 for whoever watches the exit code.
   const end = () => {
     ended = true;
     maybeExit();
   };
   process.stdin.on('end', end);
-  process.stdin.on('error', end);
+  process.stdin.on('error', (e) => {
+    if (!CLIENT_GONE.has(e?.code)) code = 1;
+    end();
+  });
 }
 
 // Run when executed directly - by path, or through the npm/npx bin shim's
