@@ -1,52 +1,57 @@
 // `claudectl account login NAME | --expired`: a fresh Claude Code sign-in for
 // a saved account whose login died (the refresh token is gone or refused),
-// without touching the live login and without a click. `claude auth login`
-// runs in an empty throwaway config dir (account-exec.js `loginDir`), its
-// browser step opens in NAME's own isolated Chrome (`claudectl account chrome
-// NAME --devtools`, already signed in to claude.ai as NAME), and
-// authorize-click.js drives that page through the DevTools port: focus,
-// Authorize, the redirect to the CLI's localhost callback. The CLI ends the
-// login by itself and the new credentials are written into NAME's profile.
+// without touching the live login. `claude auth login --email <NAME's email>`
+// runs in an empty throwaway config dir (account-exec.js `loginDir`), and its
+// browser step opens one of two ways:
 //
-// Why a human click used to do nothing (measured 2026-11-22): claude.ai keeps
-// Authorize disabled until its window has held focus for 700 ms, and a window
-// a background process opens on GNOME Wayland gets no focus. The CLI itself
-// was fine: alive, listening on 127.0.0.1, redirect_uri localhost.
+// - Default: a plain Google Chrome in an incognito window (`google-chrome
+//   --incognito URL` on Linux, `open -na "Google Chrome" --args --incognito
+//   URL` on macOS), detached, no DevTools port, no profile of ours. The human
+//   signs in there (the emailed link, or the 6-digit code claude.ai shows when
+//   the link opened in another window) and clicks Authorize; the CLI's
+//   localhost callback ends the login. Why: claude.ai's Cloudflare check
+//   ("Performing security verification") never clears in a DevTools-driven
+//   Chrome (seen 2026-12-18, twice, 600 s each), and passes in a plain one.
+//   The authorize URL is also handed to `onUrl` (printed by the CLI, never in
+//   --json rows or an error) for when no window opens.
+// - `--devtools`: NAME's own Chrome (`claudectl account chrome NAME
+//   --devtools`, already signed in to claude.ai as NAME), driven over a
+//   loopback DevTools port by authorize-click.js: focus, Authorize, the
+//   redirect to the CLI's localhost callback. claude.ai keeps Authorize
+//   disabled until its window has held focus for 700 ms, and a window a
+//   background process opens on GNOME Wayland gets no focus (measured
+//   2026-11-22).
 //
-// The rules, each pinned by tests/account-login.test.js:
+// The rules, each pinned by tests/account-login*.test.js:
 // - The live login is refused: Claude Code holds it, and the next sync-back
 //   of the live (still dead) credentials would overwrite the fresh profile.
-// - `--email` only fills the page in. The login that comes back must resolve
-//   to NAME among the saved profiles (account id, else email, within its org:
-//   activeAccountName), or nothing is saved.
+// - `--email` only fills the page in. The login that comes back must carry
+//   NAME's saved email (ignoring case) and resolve to NAME among the saved
+//   profiles (account id, else email, within its org: activeAccountName), or
+//   nothing is saved. Incognito windows share one claude.ai session, so a
+//   window left signed in as someone else is the usual cause: said.
 // - The child's environment is exec's (childEnv): CLAUDE_CONFIG_DIR is the
 //   throwaway dir and the variables that would put another login in front of
 //   it are dropped. BROWSER is a script that keeps the URL in a 0600 file of
-//   that dir (the driver finds OUR page by its state) and hands it to `account
-//   chrome` with the CALLER's CLAUDE_CONFIG_DIR, so the Chrome profile's
-//   native host keeps naming the live login's, never the dir about to go.
-// - The child's output is never echoed (it carries the authorize URL). Its
-//   stdin is ours: a code page's one-time code is written there, never
-//   printed. It has a deadline (--wait, default 600 s) and is killed past it.
-// - A driver step that fails stops the child at once, and the error names the
-//   step. Three steps are handed to the human (onManual says which) while the
-//   wait goes on: the click, when NAME's Chrome was already open without
-//   DevTools, the hCaptcha challenge claude.ai answers a DevTools click with
-//   (measured: every time, navigator.webdriver being true), and a Cloudflare
-//   check on the way (said once; the driver waits for it, --wait the only
-//   deadline; a wait that runs out on it is named "Cloudflare check not
-//   passed") - none ever touched here.
-// - A Chrome this login started (with its DevTools port) is closed at the
-//   end: the port must not outlive the login.
-// - A profile whose Chrome holds no claude.ai session (no live `sessionKey`
-//   cookie) is refused up front with the sign-in step, and the browser step
-//   opens the authorize URL alone (`account chrome --only`), never the
-//   first-launch tabs.
-// - `account chrome` is planned before anything runs (Chrome found, the live
-//   native host present), so a browser step that cannot happen fails at once
-//   instead of after the whole wait.
-// - A signal (Ctrl-C) stops the child and is reported as `interrupted`, so a
-//   batch (--expired) stops there instead of opening the next account.
+//   that dir, then opens it (default: the incognito Chrome, in its own
+//   session so a Ctrl-C here never reaches it, the script returning at once;
+//   --devtools: `account chrome` with the CALLER's CLAUDE_CONFIG_DIR, so the
+//   Chrome profile's native host keeps naming the live login's).
+// - The child's output is never echoed. Its stdin is ours (--devtools: a code
+//   page's one-time code is written there, never printed). It has a deadline
+//   (--wait, default 600 s) and is killed past it.
+// - --devtools only: a driver step that fails stops the child at once, and
+//   the error names the step. Three steps are handed to the human (onManual
+//   says which) while the wait goes on: the click, when NAME's Chrome was
+//   already open without DevTools, the hCaptcha challenge claude.ai answers a
+//   DevTools click with, and a Cloudflare check on the way (said once; a wait
+//   that runs out on it is named "Cloudflare check not passed"). A Chrome it
+//   started (with its DevTools port) is closed at the end; a profile whose
+//   Chrome holds no claude.ai session is refused up front; `account chrome`
+//   is planned before anything runs. The default path touches no Chrome
+//   profile of ours and closes no Chrome.
+// - A signal (Ctrl-C, a closed terminal) stops the child and is reported as
+//   `interrupted`, so a batch (--expired) stops there.
 // - The new login replaces only what it brings: the rest of NAME's stored
 //   credentials blob (its mcpOAuth) is kept.
 // - The dir is removed afterwards (with its macOS Keychain item and the
@@ -66,7 +71,7 @@ import {clickAuthorize, closeBrowser} from './authorize-click.js';
 import {browserEndpoint, devtoolsPort} from './cdp.js';
 import {childEnv, openAccountExec} from './account-exec.js';
 import {openStore} from './accounts.js';
-import {claudeBinary} from './tools.js';
+import {claudeBinary, onPath, toolEnv} from './tools.js';
 
 export const DEFAULT_WAIT_S = 600;
 const CLAUDECTL = path.join(path.dirname(fileURLToPath(import.meta.url)), 'claudectl.js');
@@ -81,16 +86,49 @@ export function browserScript({node, claudectl, name, configDir, errFile, urlFil
     `${shellQuote(name)} --only --devtools "--url=$1" >/dev/null 2>${shellQuote(errFile)}\n`;
 }
 
+/** The default path's opener: a plain Google Chrome, incognito, as an
+ *  absolute argv (the child's PATH is not ours). null when none is found: the
+ *  URL is then the human's to open, and the wait goes on. */
+export function incognitoOpener(io = {}) {
+  const platform = io.platform ?? process.platform;
+  if (platform === 'darwin') {
+    return io.chromeBin || fs.existsSync('/Applications/Google Chrome.app')
+      ? ['/usr/bin/open', '-na', 'Google Chrome', '--args', '--incognito'] : null;
+  }
+  if (io.chromeBin) return [io.chromeBin, '--incognito'];
+  const dirs = toolEnv(io).PATH.split(':').filter(Boolean);
+  for (const c of ['google-chrome-stable', 'google-chrome']) {
+    const dir = dirs.find((d) => onPath(path.join(d, c)));
+    if (dir) return [path.join(dir, c), '--incognito'];
+  }
+  return null;
+}
+
+/** The default path's BROWSER script: keep the URL (0600), then hand it to
+ *  the opener in a session of its own (setsid where there is one), every
+ *  stream closed, and return at once. */
+export function incognitoScript({opener, urlFile}) {
+  const keep = `printf '%s\\n' "$1" >${shellQuote(`${urlFile}.tmp`)} && mv ${shellQuote(`${urlFile}.tmp`)} ${shellQuote(urlFile)}`;
+  const open = opener ? 'S=\ncommand -v setsid >/dev/null 2>&1 && S=setsid\n' +
+    `$S ${opener.map(shellQuote).join(' ')} "$1" </dev/null >/dev/null 2>&1 &\n` : '';
+  return `#!/bin/sh\numask 077\n${keep}\n${open}exit 0\n`;
+}
+
+/** The URL in urlFile, null when it is not there (yet). */
+function keptUrl(urlFile) {
+  try {
+    return fs.readFileSync(urlFile, 'utf8').trim() || null;
+  } catch {
+    return null;
+  }
+}
+
 /** The authorize URL the BROWSER script kept, once it is there. */
 async function authorizeUrl(urlFile, gone, waitMs = 30_000) {
   for (const end = Date.now() + waitMs; !gone() && Date.now() < end;
     await new Promise((r) => setTimeout(r, 200))) {
-    try {
-      const url = fs.readFileSync(urlFile, 'utf8').trim();
-      if (url) return url;
-    } catch {
-      // not yet
-    }
+    const url = keptUrl(urlFile);
+    if (url) return url;
   }
   return null;
 }
@@ -117,14 +155,20 @@ export function openAccountLogin(io = {}) {
 
   const claudeBin = () => claudeBinary(io);
 
-  /** What a login of NAME does, without doing it. */
-  function plan(name) {
+  /** What a login of NAME does, without doing it: {name, email, health,
+   *  argv, devtools, opener (default path: the incognito argv, or null)}. */
+  function plan(name, {devtools = false} = {}) {
     const profile = store.readProfile(name);
     if (!profile) throw new Error(`no saved account named ${name}`);
     if (store.liveAccountName() === profile.name) {
       throw new Error(`${profile.name} is the current login - Claude Code holds it; run \`claude auth login\` there`);
     }
     const email = typeof profile.account?.emailAddress === 'string' ? profile.account.emailAddress : null;
+    const p = {
+      name: profile.name, email, health: tokenState(profile, store.now()), devtools,
+      argv: [claudeBin(), 'auth', 'login', '--claudeai', ...(email ? ['--email', email] : [])],
+    };
+    if (!devtools) return {...p, opener: incognitoOpener(io)};
     const chrome = openAccountChrome(io);
     const where = chrome.plan(profile.name); // throws when Chrome is missing
     if (!fs.existsSync(where.host)) {
@@ -136,10 +180,7 @@ export function openAccountLogin(io = {}) {
       throw new Error(`${profile.name}: its Chrome is not signed in to claude.ai - sign in there first ` +
         `(\`claudectl account chrome ${profile.name} --url=https://claude.ai/login\`, the emailed link), then retry`);
     }
-    return {
-      name: profile.name, email, health: tokenState(profile, store.now()),
-      argv: [claudeBin(), 'auth', 'login', '--claudeai', ...(email ? ['--email', email] : [])],
-    };
+    return p;
   }
 
   /** Run the child to its end or the deadline: {child, done: {code} |
@@ -162,7 +203,7 @@ export function openAccountLogin(io = {}) {
         interrupted = true;
         child.kill(sig);
       };
-      const handlers = {SIGINT: stop('SIGINT'), SIGTERM: stop('SIGTERM')};
+      const handlers = {SIGINT: stop('SIGINT'), SIGTERM: stop('SIGTERM'), SIGHUP: stop('SIGHUP')};
       for (const [s, h] of Object.entries(handlers)) process.on(s, h);
       const done = (fn) => (v) => {
         clearTimeout(timer);
@@ -180,12 +221,71 @@ export function openAccountLogin(io = {}) {
   }
 
   /**
-   * Sign NAME in afresh. Resolves to {name, tokenState} once the new login is
-   * in NAME's profile; throws with a one-line reason otherwise (nothing saved).
+   * Sign NAME in afresh: the incognito window by default, NAME's Chrome
+   * driven over DevTools with `devtools`. Resolves to {name, email,
+   * tokenState} once the new login is in NAME's profile; throws with a
+   * one-line reason otherwise (nothing saved). onUrl(p, url) gets the
+   * authorize URL on the default path, for a human to open by hand.
    */
-  async function login(name, {waitS = DEFAULT_WAIT_S, onWaiting = () => {}, onManual = () => {}} = {}) {
-    const p = plan(name);
+  async function login(name, {devtools = false, waitS = DEFAULT_WAIT_S, onWaiting = () => {}, onManual = () => {},
+    onUrl = () => {}} = {}) {
+    const p = plan(name, {devtools});
     exec.sweep();
+    if (!devtools) return loginIncognito(p, {waitS, onWaiting, onManual, onUrl});
+    return loginDevtools(p, {waitS, onWaiting, onManual});
+  }
+
+  /** The default path: the CLI's page in a plain incognito Chrome, the
+   *  sign-in and the click the human's. */
+  async function loginIncognito(p, {waitS, onWaiting, onManual, onUrl}) {
+    const configDir = exec.loginDir();
+    try {
+      const browser = path.join(configDir, 'browser.sh');
+      const urlFile = path.join(configDir, 'authorize.url');
+      fs.writeFileSync(browser, incognitoScript({opener: p.opener, urlFile}), {mode: 0o700});
+      onWaiting(p);
+      const run = runChild(p.argv, {...childEnv(env, configDir), BROWSER: browser}, waitS * 1000);
+      let exited = false;
+      run.done.then(() => { exited = true; }, () => { exited = true; });
+      // a CLI that is done at once still had its page opened: said too
+      const told = authorizeUrl(urlFile, () => exited, io.authorizeTimeouts?.url).then((url) => {
+        url ??= keptUrl(urlFile);
+        if (url) onUrl(p, url);
+        else if (!exited) onManual(p, 'the CLI opened no page through BROWSER - follow its own browser step');
+      });
+      const r = await run.done;
+      await Promise.race([told, new Promise((ok) => setTimeout(ok, 5000).unref?.())]);
+      if (r.interrupted) throw Object.assign(new Error(`${p.name}: interrupted, nothing saved`), {interrupted: true});
+      if (r.timedOut) throw new Error(`${p.name}: no sign-in within ${waitS}s, nothing saved`);
+      if (r.code !== 0) throw new Error(`${p.name}: claude auth login exited ${r.code}, nothing saved`);
+      return save(p, configDir, 'close every incognito window (they share one claude.ai session), then retry');
+    } finally {
+      exec.removeDir(configDir);
+    }
+  }
+
+  /** The new login in configDir, checked to be NAME, into NAME's profile. */
+  function save(p, configDir, retry) {
+    const inside = openStore({...io, env: childEnv(env, configDir)});
+    const creds = inside.readLiveCredentials();
+    const acct = inside.readLiveAccount();
+    if (!creds || !acct) throw new Error(`${p.name}: the sign-in left no login behind, nothing saved`);
+    const got = typeof acct.emailAddress === 'string' ? acct.emailAddress : null;
+    if (p.email && got?.toLowerCase() !== p.email.toLowerCase()) {
+      throw new Error(`${p.name}: signed in as ${got ?? 'an account with no email'}, not ${p.email} - nothing saved; ${retry}`);
+    }
+    if (activeAccountName(store.listProfiles(), acct) !== p.name) {
+      throw new Error(`${p.name}: signed in as ${got ?? 'another account'}, not ${p.name} - nothing saved; ${retry}`);
+    }
+    const profile = store.readProfile(p.name);
+    const saved = {...profile, account: acct, credentials: {...profile.credentials, ...creds},
+      savedAt: new Date(store.now()).toISOString()};
+    store.writeProfile(saved);
+    return {name: p.name, email: got ?? p.email, tokenState: tokenState(saved, store.now())};
+  }
+
+  /** --devtools: NAME's own Chrome, Authorize clicked over DevTools. */
+  async function loginDevtools(p, {waitS, onWaiting, onManual}) {
     const configDir = exec.loginDir();
     const chrome = openAccountChrome(io);
     const profileDir = chrome.profileDir(p.name);
@@ -244,18 +344,7 @@ export function openAccountLogin(io = {}) {
           `nothing saved${tail}`);
       }
       if (r.code !== 0) throw new Error(`${p.name}: claude auth login exited ${r.code}, nothing saved${tail}`);
-      const inside = openStore({...io, env: childEnv(env, configDir)});
-      const creds = inside.readLiveCredentials();
-      const acct = inside.readLiveAccount();
-      if (!creds || !acct) throw new Error(`${p.name}: the sign-in left no login behind, nothing saved`);
-      if (activeAccountName(store.listProfiles(), acct) !== p.name) {
-        throw new Error(`${p.name}: signed in as ${acct.emailAddress ?? 'another account'}, not ${p.name} - ` +
-          'nothing saved; pick that account on the Authorize page');
-      }
-      const profile = store.readProfile(p.name);
-      const saved = {...profile, account: acct, credentials: {...profile.credentials, ...creds}, savedAt: new Date(store.now()).toISOString()};
-      store.writeProfile(saved);
-      return {name: p.name, email: acct.emailAddress ?? p.email, tokenState: tokenState(saved, store.now())};
+      return save(p, configDir, 'pick that account on the Authorize page');
     } finally {
       if (!wasRunning) await closeOurChrome(chrome, profileDir, startedAt);
       exec.removeDir(configDir);
