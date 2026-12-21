@@ -423,7 +423,7 @@ test('login: a Cloudflare check still up at --wait is named as the step, after t
   const file = path.join(t.s.dir, 'PERSO.json');
   const before = fs.readFileSync(file, 'utf8');
   const started = Date.now();
-  await assert.rejects(t.loginDevtools({}, {waitS: 2}), /^Error: PERSO: Cloudflare check not passed within 2s, nothing saved$/);
+  await assert.rejects(t.loginDevtools({}, {waitS: 2}), /^Error: PERSO: Cloudflare check not passed within 2s, nothing saved; a sign-in page still open can no longer finish - run the command again$/);
   assert.ok(Date.now() - started >= 1900, 'the CLI was not stopped before --wait');
   assert.equal(fs.readFileSync(file, 'utf8'), before);
   assert.deepEqual(t.left(), []);
@@ -438,7 +438,7 @@ test('login: a second Cloudflare check still up at --wait is named too; its line
   t.io.authorizeTimeouts = {...FAST, button: 5000};
   const manual = [];
   await assert.rejects(t.loginDevtools({}, {waitS: 2, onManual: (p, why) => manual.push(why)}),
-    /^Error: PERSO: Cloudflare check not passed within 2s, nothing saved$/);
+    /^Error: PERSO: Cloudflare check not passed within 2s, nothing saved; a sign-in page still open can no longer finish - run the command again$/);
   assert.equal(manual.length, 1);
 });
 
@@ -470,19 +470,24 @@ test('login: a code page\'s code goes to the CLI\'s stdin, and into no message',
   assert.ok(!said.includes('C1'));
 });
 
-test('login: a failed step stops the CLI at once and names the step; nothing saved', async () => {
-  const t = setup({env: {MODE: 'click'}});
-  t.io.devtools = fakePage({onFocus: () => {}}).devtools;
-  t.io.authorizeTimeouts = FAST;
-  const file = path.join(t.s.dir, 'PERSO.json');
-  const before = fs.readFileSync(file, 'utf8');
-  const started = Date.now();
-  await assert.rejects(t.loginDevtools({}, {waitS: 60}),
-    /^Error: PERSO: Authorize stayed disabled for 0.3s \(window focused: true\): "Claude Code would like to connect", nothing saved$/);
-  assert.ok(Date.now() - started < 20_000, 'not the whole --wait');
-  assert.equal(fs.readFileSync(file, 'utf8'), before);
-  assert.deepEqual(t.left(), []);
-});
+test('login: a failed step is the human\'s, said once; the CLI listens until --wait, which names it; nothing saved',
+  async () => {
+    const t = setup({env: {MODE: 'click'}});
+    t.io.devtools = fakePage({onFocus: () => {}}).devtools;
+    t.io.authorizeTimeouts = FAST;
+    const file = path.join(t.s.dir, 'PERSO.json');
+    const before = fs.readFileSync(file, 'utf8');
+    const manual = [];
+    const started = Date.now();
+    await assert.rejects(t.loginDevtools({}, {waitS: 2, onManual: (p, why) => manual.push(why)}), new RegExp(
+      '^Error: PERSO: no Authorize \\(Authorize stayed disabled for 0.3s \\(window focused: true\\): "Claude Code would ' +
+      'like to connect"\\) within 2s, nothing saved; a sign-in page still open can no longer finish - run the command again$'));
+    assert.ok(Date.now() - started >= 1900, 'the CLI was not stopped before --wait');
+    assert.deepEqual(manual, ['Authorize stayed disabled for 0.3s (window focused: true): "Claude Code would like to ' +
+      'connect" - finish the sign-in by hand in that window; the login goes on by itself']);
+    assert.equal(fs.readFileSync(file, 'utf8'), before);
+    assert.deepEqual(t.left(), []);
+  });
 
 test('login: Chrome already open without DevTools: the click is the human\'s, said once', async () => {
   const t = setup({env: {MODE: 'hang'}});
@@ -527,7 +532,7 @@ test('authorize-click: the CLI\'s success page after the click is a landed callb
   assert.deepEqual(await drive(f), {via: 'callback'});
   assert.equal(f.log.filter((l) => l.endsWith('mouseReleased@400,600')).length, 1);
   const silent = fakePage({onClick: () => {}});
-  await assert.rejects(drive(silent), (e) => e.afterClick === true && /^click with no redirect/.test(e.message));
+  await assert.rejects(drive(silent), (e) => e.step === true && /^click with no redirect/.test(e.message));
   assert.equal(silent.log.filter((l) => l.endsWith('mouseReleased@400,600')).length, 1, 'never a second consent');
 });
 

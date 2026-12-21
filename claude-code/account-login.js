@@ -29,7 +29,10 @@
 //   0600 file, then opens it; the URL goes to `onUrl` for when no window
 //   opens (the CLI prints it, never in a --json row or an error).
 // - The child's output is never echoed. It has a deadline (--wait, default
-//   600 s) and is killed past it.
+//   600 s) and is killed past it; nothing else here stops it, so a callback
+//   that comes back late, from any browser, still finds its listener
+//   (tests/account-login-callback.test.js). An error after it is gone says
+//   a page still open can no longer finish.
 // - A signal (Ctrl-C, a closed terminal) stops the child and is reported as
 //   `interrupted`, so a batch (--expired) stops there.
 // - The new login replaces only what it brings: the rest of NAME's stored
@@ -53,6 +56,9 @@ import {claudeBinary, onPath, toolEnv} from './tools.js';
 
 export const DEFAULT_WAIT_S = 600;
 const NO_PAGE = 'the CLI opened no page through BROWSER - follow its own browser step';
+// Its listener is gone with the CLI: an Authorize clicked now lands on a dead
+// localhost port (what a human finishing the old page saw on 2026-12-21).
+const PAGE_GONE = 'a sign-in page still open can no longer finish - run the command again';
 const CLEANUP_MS = 15_000;
 const devtoolsModule = () => import('./account-login-devtools.js');
 
@@ -208,7 +214,9 @@ export function openAccountLogin(io = {}) {
   /** The one login skeleton: dir, BROWSER script, child, the mode's driver
    *  on the kept URL, the outcome, the save; the dir removed on every path.
    *  A mode: {retry, script({configDir, urlFile}), drive(url, run, cbs),
-   *  timeoutWhat(), exitWhy?(), tail?(), cleanup?()}. */
+   *  timeoutWhat(), tail?(), cleanup?()}. Only --wait, a signal or the CLI's
+   *  own exit end it: no mode stops the child, whose localhost callback is
+   *  the one way a sign-in finished in any browser lands. */
   async function runLogin(p, mode, {waitS, onWaiting, onManual, onUrl}) {
     const configDir = exec.loginDir();
     try {
@@ -226,11 +234,11 @@ export function openAccountLogin(io = {}) {
       // a driver stuck on a dead page must not hold the login: 5 s grace
       await Promise.race([driving, new Promise((ok) => setTimeout(ok, 5000).unref?.())]);
       const tail = mode.tail?.() ?? '';
-      if (r.interrupted) throw Object.assign(new Error(`${p.name}: interrupted, nothing saved`), {interrupted: true});
-      if (r.timedOut) throw new Error(`${p.name}: ${mode.timeoutWhat()} within ${waitS}s, nothing saved${tail}`);
-      if (r.code !== 0) {
-        throw new Error(`${p.name}: ${mode.exitWhy?.() ?? `claude auth login exited ${r.code}`}, nothing saved${tail}`);
+      if (r.interrupted) {
+        throw Object.assign(new Error(`${p.name}: interrupted, nothing saved; ${PAGE_GONE}`), {interrupted: true});
       }
+      if (r.timedOut) throw new Error(`${p.name}: ${mode.timeoutWhat()} within ${waitS}s, nothing saved${tail}; ${PAGE_GONE}`);
+      if (r.code !== 0) throw new Error(`${p.name}: claude auth login exited ${r.code}, nothing saved${tail}`);
       return save(p, configDir, mode.retry);
     } finally {
       // the dir (the fresh credentials) goes whatever the mode's cleanup does

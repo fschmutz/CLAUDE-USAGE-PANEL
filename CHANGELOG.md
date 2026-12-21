@@ -22,6 +22,16 @@ semantic versioning.
 
 ### Fixed
 
+- `claudectl account login NAME --devtools` no longer stops `claude auth
+  login` when a driver step fails (Authorize stayed disabled, click with no
+  redirect, signed out, ...). Stopping it took the CLI's localhost listener
+  with it, so an Authorize finished by hand in that window came back to a
+  dead port and the sign-in was lost. The step is now said once, named, and
+  handed to you; the CLI keeps listening until `--wait`, and a wait that runs
+  out after it names the step. On both paths, an error after the CLI is gone
+  (`--wait`, Ctrl-C) says that a sign-in page still open can no longer finish.
+  `tests/account-login-callback.test.js` pins it with a fake CLI on a real
+  loopback port and a callback sent after the driver gave up.
 - `claudectl account login NAME --devtools` no longer fails at once with "button
   missing" when claude.ai shows Cloudflare's "Performing security
   verification" page before Authorize. The check is the human's step: said

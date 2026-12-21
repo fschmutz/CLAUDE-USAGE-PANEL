@@ -141,16 +141,14 @@ const CF_HUMAN = 'Cloudflare check: claude.ai shows its security verification in
   '- tick the check there, or wait for it to pass; the login goes on by itself';
 
 const stepError = (msg) => Object.assign(new Error(msg), {step: true});
-/** A failure after the click: the consent may still land, so the caller
- *  gives the CLI a grace period before stopping it. */
-const afterClick = (msg) => Object.assign(stepError(msg), {afterClick: true});
 
 /**
  * Click Authorize for the request `authorizeUrl` in the Chrome whose
  * user-data-dir is `profileDir`. Resolves {via: 'callback' | 'code'} once the
  * redirect left the page, or {manual: reason} when that Chrome has no
  * DevTools port answering for our page (it was already open without one: the
- * caller waits for a human click). Throws a step error otherwise. `stopped()`
+ * caller waits for a human click). Throws a step error otherwise: the step
+ * is then the human's, and the caller keeps the CLI listening for it. `stopped()`
  * true ends it early (the CLI exited): resolves {stopped: true}. `onCode` gets
  * the one-time code of a code page. `onHuman(why)` is told each time a
  * Cloudflare check comes up, `onHuman(null)` each time it is gone: the drive
@@ -226,8 +224,8 @@ export async function clickAuthorize({profileDir, authorizeUrl, stopped = () => 
       if (stopped()) return {stopped: true};
       await probe();
       if (step === 'signed-out') {
-        throw stepError(`signed out: the page went to ${where(last.href)} - sign in to claude.ai in its Chrome ` +
-          'first (the emailed link), then retry');
+        throw stepError(`signed out: the page went to ${where(last.href)} - sign in there (the emailed link, ` +
+          'or the 6-digit code claude.ai shows), then Authorize');
       }
       if (step === 'error-page') throw stepError(`page not loaded: Chrome shows an error page${pageSays(last)}`);
       if (['no-button', 'disabled', 'ready'].includes(step)) break;
@@ -268,7 +266,7 @@ export async function clickAuthorize({profileDir, authorizeUrl, stopped = () => 
           '(it does on a click made through DevTools) - solve it in that Chrome window; the login ends by itself'};
       }
       if (step === 'error-page') {
-        if (clicks) throw afterClick('callback refused: Chrome could not reach the CLI\'s localhost callback');
+        if (clicks) throw stepError('callback refused: Chrome could not reach the CLI\'s localhost callback');
         throw stepError(`page not loaded: Chrome shows an error page${pageSays(last)}`);
       }
       // one click only: a second could submit the consent twice
@@ -282,11 +280,11 @@ export async function clickAuthorize({profileDir, authorizeUrl, stopped = () => 
       }
       if (clock() > end) {
         if (clicks && last?.challenge === 'held') {
-          throw afterClick('bot check: claude.ai\'s hCaptcha held the Authorize click without showing a challenge ' +
+          throw stepError('bot check: claude.ai\'s hCaptcha held the Authorize click without showing a challenge ' +
             '(it engages on a click made through DevTools)');
         }
         if (clicks) {
-          throw afterClick(`click with no redirect after ${t.redirect / 1000}s (still on ${where(last?.href)})` +
+          throw stepError(`click with no redirect after ${t.redirect / 1000}s (still on ${where(last?.href)})` +
             `${pageSays(last)}`);
         }
         throw stepError(`Authorize never became clickable${pageSays(last)}`);
