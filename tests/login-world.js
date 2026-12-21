@@ -19,7 +19,10 @@ import {account, creds, world} from './accounts-world.js';
 // writes nothing; MODE=sticky: the first account signed in, until REPORT.sticky
 // goes), or exits EXIT, or hangs (MODE=hang). MODE=click waits for
 // the fake page's Authorize click first; MODE=code reads the pasted code from
-// stdin (kept in REPORT.code) first.
+// stdin (kept in REPORT.code) first. MODE=listen is the real CLI's shape:
+// it listens on 127.0.0.1:0, hands $BROWSER an authorize URL whose
+// redirect_uri is that port (kept in REPORT.url), and signs in only when a
+// callback carrying OUR state and a code arrives.
 const CLAUDE = `
 const fs = require('node:fs'), path = require('node:path'), {execFileSync} = require('node:child_process');
 const dir = process.env.CLAUDE_CONFIG_DIR;
@@ -28,11 +31,30 @@ const email = args[args.indexOf('--email') + 1];
 const tag = email.split('@')[0];
 fs.writeFileSync(process.env.REPORT + '.' + tag, JSON.stringify({dir, args, env: Object.keys(process.env),
   mode: (fs.statSync(dir).mode & 0o777).toString(8), entries: fs.readdirSync(dir)}));
-if (process.env.MODE !== 'nobrowser') {
+if (process.env.MODE === 'listen') {
+  const state = new URL(process.env.AUTH_URL).searchParams.get('state');
+  const server = require('node:http').createServer((req, res) => {
+    const u = new URL(req.url, 'http://localhost');
+    const ok = u.pathname === '/callback' && u.searchParams.get('state') === state && u.searchParams.get('code');
+    if (ok) signIn();
+    res.writeHead(ok ? 200 : 400);
+    res.end();
+    if (ok) server.close();
+  });
+  server.listen(0, '127.0.0.1', () => {
+    const cb = 'http://localhost:' + server.address().port + '/callback';
+    const url = 'https://claude.com/cai/oauth/authorize?code=true&redirect_uri=' + encodeURIComponent(cb) +
+      '&state=' + state;
+    fs.writeFileSync(process.env.REPORT + '.url', url);
+    execFileSync(process.env.BROWSER, [url]);
+  });
+} else if (process.env.MODE !== 'nobrowser') {
   fs.copyFileSync(process.env.BROWSER, process.env.REPORT + '.browser');
   execFileSync(process.env.BROWSER, [process.env.AUTH_URL]);
 }
-if (process.env.MODE === 'hang' || process.env.MODE === 'nobrowser') setTimeout(() => {}, 60000);
+if (process.env.MODE === 'listen') {
+  // signs in from its callback
+} else if (process.env.MODE === 'hang' || process.env.MODE === 'nobrowser') setTimeout(() => {}, 60000);
 else if (process.env.MODE === 'click') {
   const t = setInterval(() => { if (fs.existsSync(process.env.REPORT + '.clicked')) { clearInterval(t); signIn(); } }, 20);
 } else if (process.env.MODE === 'code') {
@@ -64,6 +86,10 @@ else if (process.env.MODE !== 'none') {
 // The URL the fake CLI hands $BROWSER: what the real one sends, state included.
 export const STATE = 'st-Xy_9';
 export const AUTH_URL = `https://claude.com/cai/oauth/authorize?code=true&redirect_uri=http%3A%2F%2Flocalhost%3A1234%2Fcallback&state=${STATE}`;
+// The tail of a login error once we stopped the CLI (--wait, a signal).
+const PAGE_GONE = 'a sign-in page still open can no longer finish - run the command again';
+/** A stopped CLI's error, as a pattern: `head`, then the PAGE_GONE tail. */
+export const gone = (head) => new RegExp(`${head}; ${PAGE_GONE}$`);
 // The fake claudectl.js the browser script runs: `account chrome NAME --url=U`.
 const CHROME = `
 require('node:fs').writeFileSync(process.env.REPORT + '.chrome',
@@ -131,4 +157,44 @@ export function setup({env = {}, host = true, platform = 'linux', exec = null, o
       .login('PERSO', opts),
     loginDevtools: (extraEnv = {}, opts = {}) => openAccountLogin({...io, env: {...io.env, ...extraEnv}})
       .login('PERSO', {devtools: true, ...opts})};
+}
+
+// A fake DevTools page for the Authorize click (authorize-click.js).
+// The page is a small state machine: Page.bringToFront focuses it, `onFocus`
+// and `onClick` (a mouseReleased at the button) move it on. Every CDP call is
+// logged. No socket, no Chrome.
+export const FAST = {port: 300, load: 300, button: 300, redirect: 300, poll: 5};
+export const AUTHORIZE = `https://claude.ai/oauth/authorize?code=true&state=${STATE}`;
+export function fakePage({page = {}, onFocus = (p) => { p.button.disabled = false; }, onClick = () => {},
+  port = 9333, targets = null} = {}) {
+  const log = [];
+  const pg = {href: AUTHORIZE, focus: false, notes: '', text: 'Claude Code would like to connect',
+    ...page, button: page.button === null ? null : {disabled: true, busy: false, x: 400, y: 600, visible: true,
+      ...page.button}};
+  const session = {
+    async send(method, params = {}) {
+      log.push(params.type ? `${method}:${params.type}@${params.x},${params.y}` : method);
+      if (method === 'Page.bringToFront' && !pg.focus) {
+        pg.focus = true;
+        onFocus(pg);
+      }
+      if (method === 'Input.dispatchMouseEvent' && params.type === 'mouseReleased') onClick(pg);
+      return {};
+    },
+    async evaluate(expr) {
+      if (expr.includes('scrollIntoView')) return !!pg.button;
+      return JSON.parse(JSON.stringify(pg));
+    },
+    close() { log.push('close'); },
+  };
+  const devtools = {
+    port: () => port,
+    targets: async () => targets ?? [{url: `https://claude.com/cai/oauth/authorize?state=${STATE}`,
+      webSocketDebuggerUrl: 'ws://127.0.0.1/page'}, {url: 'https://claude.ai/new', webSocketDebuggerUrl: 'ws://other'}],
+    connect: async (ws) => {
+      log.push(`connect ${ws}`);
+      return session;
+    },
+  };
+  return {devtools, log, pg};
 }

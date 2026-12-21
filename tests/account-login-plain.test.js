@@ -13,7 +13,7 @@ import path from 'node:path';
 import {main} from '../claude-code/account-cli.js';
 import {incognitoOpener, incognitoScript, openAccountLogin} from '../claude-code/account-login.js';
 import {account, creds} from './accounts-world.js';
-import {AUTH_URL, setup} from './login-world.js';
+import {AUTH_URL, gone, setup} from './login-world.js';
 
 // The opener runs detached: its record may land just after the CLI is done.
 async function opened(t) {
@@ -79,12 +79,12 @@ test('default login: the dir is removed after an exit code, no login, a timeout 
   assert.deepEqual(t.left(), []);
   await assert.rejects(t.login({MODE: 'none'}), /^Error: PERSO: the sign-in left no login behind, nothing saved$/);
   assert.deepEqual(t.left(), []);
-  await assert.rejects(t.login({MODE: 'hang'}, {waitS: 1}), /^Error: PERSO: no sign-in within 1s, nothing saved$/);
+  await assert.rejects(t.login({MODE: 'hang'}, {waitS: 1}), gone('^Error: PERSO: no sign-in within 1s, nothing saved'));
   assert.deepEqual(t.left(), []);
   // Ctrl-C (or a closed terminal) once the page is open
   for (const sig of ['SIGINT', 'SIGHUP']) {
     const e = await t.login({MODE: 'hang'}, {waitS: 30, onUrl: () => process.emit(sig)}).catch((x) => x);
-    assert.match(e.message, /^PERSO: interrupted, nothing saved$/);
+    assert.match(e.message, gone('^PERSO: interrupted, nothing saved'));
     assert.equal(e.interrupted, true, `${sig} stops a batch`);
     assert.deepEqual(t.left(), [], `removed after ${sig}`);
   }
@@ -196,7 +196,7 @@ test('default login: a CLI that never calls BROWSER is said, then the wait runs 
   t.io.authorizeTimeouts = {url: 200};
   const manual = [];
   await assert.rejects(t.login({}, {waitS: 2, onManual: (p, why) => manual.push(why)}),
-    /^Error: PERSO: no sign-in within 2s, nothing saved$/);
+    gone('^Error: PERSO: no sign-in within 2s, nothing saved'));
   assert.deepEqual(manual, ['the CLI opened no page through BROWSER - follow its own browser step']);
   assert.deepEqual(t.left(), []);
 });

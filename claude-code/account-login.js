@@ -29,7 +29,11 @@
 //   0600 file, then opens it; the URL goes to `onUrl` for when no window
 //   opens (the CLI prints it, never in a --json row or an error).
 // - The child's output is never echoed. It has a deadline (--wait, default
-//   600 s) and is killed past it.
+//   600 s) and is killed past it; nothing else stops it (a mode gets only
+//   {exited, answer}), so a callback that comes back late, from any browser,
+//   still finds its listener (tests/account-login-callback.test.js). The
+//   error of a CLI we stopped (--wait, a signal) says a page still open can
+//   no longer finish.
 // - A signal (Ctrl-C, a closed terminal) stops the child and is reported as
 //   `interrupted`, so a batch (--expired) stops there.
 // - The new login replaces only what it brings: the rest of NAME's stored
@@ -53,6 +57,8 @@ import {claudeBinary, onPath, toolEnv} from './tools.js';
 
 export const DEFAULT_WAIT_S = 600;
 const NO_PAGE = 'the CLI opened no page through BROWSER - follow its own browser step';
+// Said once we stopped the CLI: its listener is gone with it.
+const PAGE_GONE = 'a sign-in page still open can no longer finish - run the command again';
 const CLEANUP_MS = 15_000;
 const devtoolsModule = () => import('./account-login-devtools.js');
 
@@ -207,8 +213,12 @@ export function openAccountLogin(io = {}) {
 
   /** The one login skeleton: dir, BROWSER script, child, the mode's driver
    *  on the kept URL, the outcome, the save; the dir removed on every path.
-   *  A mode: {retry, script({configDir, urlFile}), drive(url, run, cbs),
-   *  timeoutWhat(), exitWhy?(), tail?(), cleanup?()}. */
+   *  A mode: {retry, script({configDir, urlFile}), drive(url, cli, cbs),
+   *  timeoutWhat(), handedOff?(), tail?(), cleanup?()}. `cli` is
+   *  {exited(), answer(code)} and nothing more: no mode can stop the child,
+   *  whose localhost callback is how a sign-in finished in any browser
+   *  lands. handedOff() names the step the mode gave the human (nothing
+   *  watches the page after it), for the timeout and exit errors. */
   async function runLogin(p, mode, {waitS, onWaiting, onManual, onUrl}) {
     const configDir = exec.loginDir();
     try {
@@ -217,20 +227,26 @@ export function openAccountLogin(io = {}) {
       fs.writeFileSync(browser, mode.script({configDir, urlFile}), {mode: 0o700});
       onWaiting(p);
       const run = runChild(p.argv, {...childEnv(env, configDir), BROWSER: browser}, waitS * 1000);
+      // all a mode may do with the child: no kill, no wait on it
+      const cli = {exited: run.exited, answer: (code) => run.child.stdin?.write(`${code}\n`)};
       const driving = (async () => {
         const url = await authorizeUrl(urlFile, run.exited, io.authorizeTimeouts?.url);
-        if (url) await mode.drive(url, run, {onManual, onUrl});
+        if (url) await mode.drive(url, cli, {onManual, onUrl});
         else if (!run.exited()) onManual(p, NO_PAGE);
       })().catch(() => {}); // a callback that throws (stdout closed) never takes the login down
       const r = await run.done;
       // a driver stuck on a dead page must not hold the login: 5 s grace
       await Promise.race([driving, new Promise((ok) => setTimeout(ok, 5000).unref?.())]);
       const tail = mode.tail?.() ?? '';
-      if (r.interrupted) throw Object.assign(new Error(`${p.name}: interrupted, nothing saved`), {interrupted: true});
-      if (r.timedOut) throw new Error(`${p.name}: ${mode.timeoutWhat()} within ${waitS}s, nothing saved${tail}`);
-      if (r.code !== 0) {
-        throw new Error(`${p.name}: ${mode.exitWhy?.() ?? `claude auth login exited ${r.code}`}, nothing saved${tail}`);
+      const step = mode.handedOff?.();
+      const after = step ? ` (handed over at: ${step})` : '';
+      if (r.interrupted) {
+        throw Object.assign(new Error(`${p.name}: interrupted, nothing saved; ${PAGE_GONE}`), {interrupted: true});
       }
+      if (r.timedOut) {
+        throw new Error(`${p.name}: ${mode.timeoutWhat()}${after} within ${waitS}s, nothing saved${tail}; ${PAGE_GONE}`);
+      }
+      if (r.code !== 0) throw new Error(`${p.name}: claude auth login exited ${r.code}${after}, nothing saved${tail}`);
       return save(p, configDir, mode.retry);
     } finally {
       // the dir (the fresh credentials) goes whatever the mode's cleanup does

@@ -11,18 +11,22 @@
 // longer the default (seen 2026-12-18): claude.ai's Cloudflare check never
 // clears in a DevTools-driven Chrome.
 //
-// The rules, pinned by tests/account-login.test.js:
+// The rules, pinned by tests/account-login.test.js and
+// tests/account-login-callback.test.js:
 // - BROWSER keeps the URL (0600) and hands it to `account chrome` with the
 //   CALLER's CLAUDE_CONFIG_DIR, so the Chrome profile's native host keeps
 //   naming the live login's, never the dir about to go.
-// - A driver step that fails stops the child at once, and the error names the
-//   step. Three steps are handed to the human (onManual says which) while the
-//   wait goes on: the click, when NAME's Chrome was already open without
-//   DevTools, the hCaptcha challenge claude.ai answers a DevTools click with
-//   (measured: every time, navigator.webdriver being true), and a Cloudflare
-//   check on the way (said once; a wait that runs out on it is named
-//   "Cloudflare check not passed") - none ever touched here. A code page's
-//   one-time code is written to the CLI's stdin, never printed.
+// - The driver never stops the child (the skeleton hands a mode only
+//   {exited, answer}): only --wait, a signal or the CLI's own exit end the
+//   login. Seen 2026-12-21: a driver that stopped the CLI on a failed step
+//   took its localhost listener along, and the Authorize the human then
+//   finished by hand came back to a dead port. A step the driver cannot make
+//   (the list: authorize-click.js) is said once and handed to the human, who
+//   finishes in that window while the CLI keeps listening; a wait that runs
+//   out, or a CLI exit, after it names the step. A Cloudflare check on the
+//   way is the human's too (said once; a wait that runs out on it is named
+//   "Cloudflare check not passed"); no check is ever touched here. A code
+//   page's one-time code is written to the CLI's stdin, never printed.
 // - A Chrome this login started (with its DevTools port) is closed at the
 //   end: the port must not outlive the login. One already running is left.
 // - A profile whose Chrome holds no claude.ai session (no live `sessionKey`
@@ -98,7 +102,7 @@ export function devtoolsMode(io, env, p) {
   const startedAt = Date.now();
   const wasRunning = chrome.running(profileDir);
   let errFile = null;
-  let stepError = null;
+  let handedOff = null; // the step the driver handed to the human, if any
   let onCheck = false; // a Cloudflare check stands now
   let saidCheck = false; // its line is printed once per login
   return {
@@ -108,8 +112,8 @@ export function devtoolsMode(io, env, p) {
       return browserScript({node: io.nodeBin ?? process.execPath, claudectl: io.claudectlJs ?? CLAUDECTL,
         name: p.name, configDir: env.CLAUDE_CONFIG_DIR || null, errFile, urlFile});
     },
-    async drive(url, run, {onManual}) {
-      if (run.exited()) return;
+    async drive(url, cli, {onManual}) {
+      if (cli.exited()) return;
       // a callback that throws (stdout closed) is not a failed click
       const say = (why) => {
         try {
@@ -118,10 +122,13 @@ export function devtoolsMode(io, env, p) {
           // nothing to say it on
         }
       };
+      const handOver = (step, manual) => {
+        handedOff = step;
+        if (!cli.exited()) say(manual);
+      };
       try {
-        const r = await clickAuthorize({profileDir, authorizeUrl: url, stopped: run.exited, io, since: startedAt,
-          timeouts: io.authorizeTimeouts,
-          onCode: (code) => run.child.stdin?.write(`${code}\n`),
+        const r = await clickAuthorize({profileDir, authorizeUrl: url, stopped: cli.exited, io, since: startedAt,
+          timeouts: io.authorizeTimeouts, onCode: cli.answer,
           onHuman: (why) => {
             onCheck = why !== null;
             if (why && !saidCheck) {
@@ -129,16 +136,14 @@ export function devtoolsMode(io, env, p) {
               say(why);
             }
           }});
-        if (r.manual) say(r.manual);
+        if (r.manual) handOver(r.step, r.manual);
       } catch (e) {
-        stepError = e;
-        // after a click the consent may still land: the CLI gets 10 s first
-        if (e.afterClick) await Promise.race([run.done, new Promise((r) => setTimeout(r, 10_000))]);
-        if (!run.exited()) run.child.kill('SIGTERM');
+        const step = `the DevTools driver failed: ${e.message}`;
+        handOver(step, `${step} - click Authorize in that window yourself; the login goes on by itself`);
       }
     },
     timeoutWhat: () => (onCheck ? 'Cloudflare check not passed' : 'no Authorize'),
-    exitWhy: () => (stepError ? `${stepError.step ? '' : 'the Authorize click failed: '}${stepError.message}` : null),
+    handedOff: () => handedOff,
     tail() {
       const why = errFile ? browserError(errFile) : '';
       return why ? ` (Chrome did not open: ${why})` : '';

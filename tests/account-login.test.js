@@ -17,7 +17,8 @@ import {openAccountLogin} from '../claude-code/account-login.js';
 import {authorizeStep, clickAuthorize, pageSays, pastedCode, where} from '../claude-code/authorize-click.js';
 import {openStore} from '../claude-code/accounts.js';
 import {account, creds, fakeSecurity, sha256Hex} from './accounts-world.js';
-import {AUTH_URL, SQLITE, STATE, chromeTime, cookies, setup} from './login-world.js';
+import {AUTHORIZE, AUTH_URL, FAST, SQLITE, STATE, chromeTime, cookies, fakePage, gone, setup}
+  from './login-world.js';
 
 test('login: NAME is signed in again in a throwaway dir; the live login and every other profile untouched', async () => {
   const hostile = Object.fromEntries(DROPPED_ENV.map((k) => [k, 'x']));
@@ -185,44 +186,7 @@ test('account chrome --only: the URL alone, never the sign-in or Web Store tabs'
 });
 
 // ---- the Authorize click (authorize-click.js) against a fake DevTools page ----
-// The page is a small state machine: Page.bringToFront focuses it, `onFocus`
-// and `onClick` (a mouseReleased at the button) move it on. Every CDP call is
-// logged. No socket, no Chrome.
-const FAST = {port: 300, load: 300, button: 300, redirect: 300, poll: 5};
-const AUTHORIZE = `https://claude.ai/oauth/authorize?code=true&state=${STATE}`;
-function fakePage({page = {}, onFocus = (p) => { p.button.disabled = false; }, onClick = () => {},
-  port = 9333, targets = null} = {}) {
-  const log = [];
-  const pg = {href: AUTHORIZE, focus: false, notes: '', text: 'Claude Code would like to connect',
-    ...page, button: page.button === null ? null : {disabled: true, busy: false, x: 400, y: 600, visible: true,
-      ...page.button}};
-  const session = {
-    async send(method, params = {}) {
-      log.push(params.type ? `${method}:${params.type}@${params.x},${params.y}` : method);
-      if (method === 'Page.bringToFront' && !pg.focus) {
-        pg.focus = true;
-        onFocus(pg);
-      }
-      if (method === 'Input.dispatchMouseEvent' && params.type === 'mouseReleased') onClick(pg);
-      return {};
-    },
-    async evaluate(expr) {
-      if (expr.includes('scrollIntoView')) return !!pg.button;
-      return JSON.parse(JSON.stringify(pg));
-    },
-    close() { log.push('close'); },
-  };
-  const devtools = {
-    port: () => port,
-    targets: async () => targets ?? [{url: `https://claude.com/cai/oauth/authorize?state=${STATE}`,
-      webSocketDebuggerUrl: 'ws://127.0.0.1/page'}, {url: 'https://claude.ai/new', webSocketDebuggerUrl: 'ws://other'}],
-    connect: async (ws) => {
-      log.push(`connect ${ws}`);
-      return session;
-    },
-  };
-  return {devtools, log, pg};
-}
+// (fakePage, FAST, AUTHORIZE: tests/login-world.js)
 const drive = (f, extra = {}) => clickAuthorize({profileDir: '/p', authorizeUrl: AUTH_URL, io: {devtools: f.devtools},
   timeouts: FAST, ...extra});
 
@@ -273,6 +237,11 @@ test('authorize-click: nothing it prints carries a query, a state or a code', ()
   assert.equal(where('chrome-error://chromewebdata/'), 'a Chrome error page');
   assert.equal(pageSays({href: codeUrl, text: 'Paste this code: SECRET1#st'}), '', 'a code page says nothing');
   assert.equal(pageSays({href: AUTHORIZE, notes: 'Something went wrong', text: 'x'}), ': "Something went wrong"');
+  // Chrome's net-error page prints the URL it failed on, query and all (measured, ERR_UNSAFE_PORT)
+  assert.equal(pageSays({href: 'chrome-error://chromewebdata/', text: 'This site can\'t be reached The webpage at ' +
+    'http://localhost:6000/callback?code=c-SECRET&state=st-SECRET might be temporarily down. ERR_UNSAFE_PORT'}),
+  ': "This site can\'t be reached The webpage at http://localhost:6000/callback might be temporarily down. ERR_UNSAFE_PORT"');
+  assert.equal(pageSays({href: AUTHORIZE, notes: 'See (https://claude.ai/help?x=1).'}), ': "See (https://claude.ai/help)."');
   assert.equal(pastedCode(codeUrl), `SECRET1#${STATE}`);
 });
 
@@ -294,9 +263,9 @@ test('authorize-click: a code page hands its code over, once', async () => {
   assert.deepEqual(codes, [`C1#${STATE}`]);
 });
 
-test('authorize-click: every failure names its step', async () => {
+test('authorize-click: every step it cannot make is handed over, named, never thrown', async () => {
   const cases = [
-    [{page: {href: 'https://claude.ai/login?returnTo=x'}}, /^signed out: the page went to https:\/\/claude.ai\/login - sign in/],
+    [{page: {href: 'https://claude.ai/login?returnTo=x'}}, /^signed out: the page went to https:\/\/claude.ai\/login$/],
     [{page: {href: 'https://claude.com/cai/oauth/authorize'}}, /^page not loaded within 0.3s \(last at https:\/\/claude.com\/cai\/oauth\/authorize\)$/],
     [{page: {href: 'chrome-error://chromewebdata/'}}, /^page not loaded: Chrome shows an error page/],
     [{page: {button: null, text: 'Your organization does not allow Claude Code'}},
@@ -310,16 +279,22 @@ test('authorize-click: every failure names its step', async () => {
   ];
   for (const [opts, want] of cases) {
     const f = fakePage(opts);
-    await assert.rejects(drive(f), (e) => want.test(e.message) && e.step === true, String(want));
+    const r = await drive(f);
+    assert.match(r.step ?? '', want);
+    assert.ok(r.manual.startsWith(`${r.step} - `), 'what to do follows what happened');
     assert.equal(f.log.at(-1), 'close', 'the page session is closed on every path');
   }
+  const out = await drive(fakePage({page: {href: 'https://claude.ai/login?returnTo=x'}}));
+  assert.match(out.manual, / - sign in there \(the emailed link, or the 6-digit code claude.ai shows\), then Authorize/);
 });
 
 test('authorize-click: no DevTools port for our page, or a bot check, is handed to the human; a CLI gone stops it', async () => {
+  const noPort = 'its Chrome has no DevTools port of this run (it was already open)';
   assert.deepEqual(await drive(fakePage({port: null})),
-    {manual: 'its Chrome has no DevTools port of this run (it was already open) - click inside that window, then Authorize'});
+    {manual: `${noPort} - click inside that window, then Authorize`, step: noPort});
+  const noPage = 'its DevTools port shows no page for this request';
   assert.deepEqual(await drive(fakePage({targets: [{url: 'https://claude.ai/new', webSocketDebuggerUrl: 'ws://x'}]})),
-    {manual: 'its DevTools port shows no page for this request - click inside that window, then Authorize'});
+    {manual: `${noPage} - click inside that window, then Authorize`, step: noPage});
   assert.deepEqual(await drive(fakePage(), {stopped: () => true}), {stopped: true});
   await assert.rejects(drive(fakePage(), {authorizeUrl: 'http://localhost:1/authorize'}), /no state/);
   const bot = fakePage({onClick: (p) => { p.challenge = 'shown'; p.button.busy = true; }});
@@ -423,7 +398,7 @@ test('login: a Cloudflare check still up at --wait is named as the step, after t
   const file = path.join(t.s.dir, 'PERSO.json');
   const before = fs.readFileSync(file, 'utf8');
   const started = Date.now();
-  await assert.rejects(t.loginDevtools({}, {waitS: 2}), /^Error: PERSO: Cloudflare check not passed within 2s, nothing saved$/);
+  await assert.rejects(t.loginDevtools({}, {waitS: 2}), gone('^Error: PERSO: Cloudflare check not passed within 2s, nothing saved'));
   assert.ok(Date.now() - started >= 1900, 'the CLI was not stopped before --wait');
   assert.equal(fs.readFileSync(file, 'utf8'), before);
   assert.deepEqual(t.left(), []);
@@ -438,7 +413,7 @@ test('login: a second Cloudflare check still up at --wait is named too; its line
   t.io.authorizeTimeouts = {...FAST, button: 5000};
   const manual = [];
   await assert.rejects(t.loginDevtools({}, {waitS: 2, onManual: (p, why) => manual.push(why)}),
-    /^Error: PERSO: Cloudflare check not passed within 2s, nothing saved$/);
+    gone('^Error: PERSO: Cloudflare check not passed within 2s, nothing saved'));
   assert.equal(manual.length, 1);
 });
 
@@ -470,19 +445,24 @@ test('login: a code page\'s code goes to the CLI\'s stdin, and into no message',
   assert.ok(!said.includes('C1'));
 });
 
-test('login: a failed step stops the CLI at once and names the step; nothing saved', async () => {
-  const t = setup({env: {MODE: 'click'}});
-  t.io.devtools = fakePage({onFocus: () => {}}).devtools;
-  t.io.authorizeTimeouts = FAST;
-  const file = path.join(t.s.dir, 'PERSO.json');
-  const before = fs.readFileSync(file, 'utf8');
-  const started = Date.now();
-  await assert.rejects(t.loginDevtools({}, {waitS: 60}),
-    /^Error: PERSO: Authorize stayed disabled for 0.3s \(window focused: true\): "Claude Code would like to connect", nothing saved$/);
-  assert.ok(Date.now() - started < 20_000, 'not the whole --wait');
-  assert.equal(fs.readFileSync(file, 'utf8'), before);
-  assert.deepEqual(t.left(), []);
-});
+test('login: a failed step is the human\'s, said once; the CLI listens until --wait, which names it; nothing saved',
+  async () => {
+    const t = setup({env: {MODE: 'click'}});
+    t.io.devtools = fakePage({onFocus: () => {}}).devtools;
+    t.io.authorizeTimeouts = FAST;
+    const file = path.join(t.s.dir, 'PERSO.json');
+    const before = fs.readFileSync(file, 'utf8');
+    const manual = [];
+    const started = Date.now();
+    await assert.rejects(t.loginDevtools({}, {waitS: 2, onManual: (p, why) => manual.push(why)}),
+      gone('^Error: PERSO: no Authorize \\(handed over at: Authorize stayed disabled for 0.3s \\(window focused: ' +
+        'true\\): "Claude Code would like to connect"\\) within 2s, nothing saved'));
+    assert.ok(Date.now() - started >= 1900, 'the CLI was not stopped before --wait');
+    assert.deepEqual(manual, ['Authorize stayed disabled for 0.3s (window focused: true): "Claude Code would like to ' +
+      'connect" - finish the sign-in in that window yourself; the login goes on by itself']);
+    assert.equal(fs.readFileSync(file, 'utf8'), before);
+    assert.deepEqual(t.left(), []);
+  });
 
 test('login: Chrome already open without DevTools: the click is the human\'s, said once', async () => {
   const t = setup({env: {MODE: 'hang'}});
@@ -490,7 +470,8 @@ test('login: Chrome already open without DevTools: the click is the human\'s, sa
   t.io.authorizeTimeouts = FAST;
   const manual = [];
   await assert.rejects(t.loginDevtools({}, {waitS: 2, onManual: (p, why) => manual.push([p.name, why])}),
-    /PERSO: no Authorize within 2s, nothing saved/);
+    gone('^Error: PERSO: no Authorize \\(handed over at: its Chrome has no DevTools port of this run \\(it was ' +
+      'already open\\)\\) within 2s, nothing saved'));
   assert.deepEqual(manual, [['PERSO', 'its Chrome has no DevTools port of this run (it was already open) - click inside that window, then Authorize']]);
 });
 
@@ -527,7 +508,7 @@ test('authorize-click: the CLI\'s success page after the click is a landed callb
   assert.deepEqual(await drive(f), {via: 'callback'});
   assert.equal(f.log.filter((l) => l.endsWith('mouseReleased@400,600')).length, 1);
   const silent = fakePage({onClick: () => {}});
-  await assert.rejects(drive(silent), (e) => e.afterClick === true && /^click with no redirect/.test(e.message));
+  assert.match((await drive(silent)).step, /^click with no redirect/);
   assert.equal(silent.log.filter((l) => l.endsWith('mouseReleased@400,600')).length, 1, 'never a second consent');
 });
 
@@ -549,4 +530,18 @@ test('login: a CLI that never calls BROWSER is said, not silently waited on', as
   await assert.rejects(openAccountLogin(t.io).login('PERSO', {devtools: true, waitS: 2, onManual: (p, why) => manual.push(why)}),
     /no Authorize within 2s/);
   assert.deepEqual(manual, ['the CLI opened no page through BROWSER - follow its own browser step']);
+});
+
+test('login CLI --json --devtools: a step handed over is said on stderr, the row names it; stdout stays JSON', async () => {
+  const t = setup({env: {MODE: 'hang'}});
+  let text = '';
+  let errText = '';
+  const io = {...t.io, devtools: fakePage({port: null}).devtools, authorizeTimeouts: FAST,
+    stdout: (s) => { text += s; }, stderr: (s) => { errText += s; }};
+  assert.equal(await main(['login', 'PERSO', '--devtools', '--json', '--wait=2'], io), 1);
+  const noPort = 'its Chrome has no DevTools port of this run (it was already open)';
+  assert.ok(errText.includes(`PERSO: ${noPort} - click inside that window, then Authorize\n`), errText);
+  const [row] = JSON.parse(text);
+  assert.equal(row.ok, false);
+  assert.ok(row.error.startsWith(`PERSO: no Authorize (handed over at: ${noPort}) within 2s, nothing saved`), row.error);
 });
