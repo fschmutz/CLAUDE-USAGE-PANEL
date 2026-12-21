@@ -36,6 +36,9 @@ semantic versioning.
   finish. `tests/account-login-callback.test.js` pins it with a fake CLI on a
   real loopback port, a callback sent after the hand-off, and no signal ever
   sent to the CLI: a driver that stops it is red on the port itself.
+- What a failed `--devtools` step quotes from the page no longer carries a
+  URL's query: Chrome's own error page prints the URL it failed on, query
+  and all, so every URL in the quote is cut to origin and path.
 - `claudectl account login NAME --devtools` no longer fails at once with "button
   missing" when claude.ai shows Cloudflare's "Performing security
   verification" page before Authorize. The check is the human's step: said

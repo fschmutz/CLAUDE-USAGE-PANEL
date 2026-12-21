@@ -132,10 +132,13 @@ export function where(href) {
 }
 
 /** A line of what the page says, for a failure: its notices, else the start
- *  of its text. Nothing from a page whose URL carries a code. */
+ *  of its text, every URL in it cut to origin + path (Chrome's own error
+ *  page prints the URL it failed on, query and all, measured 2026-12-21 for
+ *  ERR_UNSAFE_PORT). Nothing from a page whose URL carries a code. */
 export function pageSays(probe) {
   if (!probe || (/[?&]code=[^&]/.test(probe.href ?? '') && !/\/oauth\/authorize/.test(probe.href ?? ''))) return '';
-  const said = (probe.notes || probe.text || '').replace(/\s+/g, ' ').trim();
+  const said = (probe.notes || probe.text || '').replace(/\s+/g, ' ').trim()
+    .replace(/\b([a-z][a-z0-9+.-]*:\/\/[^\s"'<>]*?)([).,;:!]*)(?=[\s"'<>]|$)/gi, (m, u, end) => `${where(u)}${end}`);
   return said ? `: "${said.slice(0, 240)}"` : '';
 }
 

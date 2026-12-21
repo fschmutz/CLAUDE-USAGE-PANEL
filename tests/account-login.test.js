@@ -237,6 +237,11 @@ test('authorize-click: nothing it prints carries a query, a state or a code', ()
   assert.equal(where('chrome-error://chromewebdata/'), 'a Chrome error page');
   assert.equal(pageSays({href: codeUrl, text: 'Paste this code: SECRET1#st'}), '', 'a code page says nothing');
   assert.equal(pageSays({href: AUTHORIZE, notes: 'Something went wrong', text: 'x'}), ': "Something went wrong"');
+  // Chrome's net-error page prints the URL it failed on, query and all (measured, ERR_UNSAFE_PORT)
+  assert.equal(pageSays({href: 'chrome-error://chromewebdata/', text: 'This site can\'t be reached The webpage at ' +
+    'http://localhost:6000/callback?code=c-SECRET&state=st-SECRET might be temporarily down. ERR_UNSAFE_PORT'}),
+  ': "This site can\'t be reached The webpage at http://localhost:6000/callback might be temporarily down. ERR_UNSAFE_PORT"');
+  assert.equal(pageSays({href: AUTHORIZE, notes: 'See (https://claude.ai/help?x=1).'}), ': "See (https://claude.ai/help)."');
   assert.equal(pastedCode(codeUrl), `SECRET1#${STATE}`);
 });
 
