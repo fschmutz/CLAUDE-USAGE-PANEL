@@ -369,31 +369,30 @@ window to the front, clicks Authorize, and follows the redirect to the CLI's
 localhost callback; that Chrome is then closed, every window of it (the
 DevTools port must not outlive the login). A Chrome of NAME that was already
 running is left alone. A code page instead of the redirect has its one-time
-code handed to the CLI's stdin, never printed. A step the command cannot make
-is named and handed to you: page not loaded, signed out, button missing,
-Authorize stayed disabled, click with no redirect (with what the page says),
-callback refused. The CLI keeps listening on its localhost callback until
-`--wait` runs out, so an Authorize you finish by hand in that window still
-lands and is saved; a wait that runs out after it names the step. Seen
-2026-12-21: stopping the CLI on a failed step left the human's Authorize on a
-dead localhost port. Once the wait runs out or Ctrl-C stops it, a sign-in page
-still open can no longer finish: run the command again.
+code handed to the CLI's stdin, never printed.
 
 Why the window must have focus there: claude.ai keeps Authorize disabled until
 its window has held focus for 700 ms, and disables it again on blur. A window a
 background process opens on GNOME Wayland gets no focus, so the button stays
 greyed and a first click only focuses the window (measured 2026-11-22).
 
-Three steps stay a human's on that path, said when they happen while the wait
-goes on: the click when NAME's Chrome was already open without DevTools, the
-Cloudflare page (still up when `--wait` runs out, the login fails as
-"Cloudflare check not passed"), and the hCaptcha challenge claude.ai answers a
+Every step the command cannot make is yours from there, said once when it
+happens while the wait goes on: the click when NAME's Chrome was already open
+without DevTools, signed out, Authorize stayed disabled, a click with no
+redirect (with what the page says), the hCaptcha challenge claude.ai answers a
 DevTools click with (measured 2026-11-22: every time, `navigator.webdriver`
-being true there). Neither check is ever touched by the command. NAME's Chrome
-must hold a claude.ai session first (a live `sessionKey` cookie, read by name
-and date only from a copy of the profile's cookie store); with none, the
-command refuses before anything runs and names the sign-in step. The page opens alone
-(`account chrome --only`), never with the sign-in or Web Store tabs.
+being true there), the Cloudflare page, a refused callback. Neither check is
+ever touched by the command. The CLI keeps listening on its localhost callback
+until `--wait` runs out, so an Authorize you finish by hand in that window
+still lands and is saved; a wait that runs out after it names the step
+("Cloudflare check not passed" for that page). Seen 2026-12-21: stopping the
+CLI on a failed step left the human's Authorize on a dead localhost port. Once
+the wait runs out or Ctrl-C stops it, a sign-in page still open can no longer
+finish: run the command again. NAME's Chrome must hold a claude.ai session
+first (a live `sessionKey` cookie, read by name and date only from a copy of
+the profile's cookie store); with none, the command refuses before anything
+runs and names the sign-in step. The page opens alone (`account chrome
+--only`), never with the sign-in or Web Store tabs.
 
 `claudectl account login --expired` does the same for every saved login a new
 sign-in would repair (it fetches usage first, so a refused token counts),

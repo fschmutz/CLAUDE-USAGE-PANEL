@@ -115,10 +115,10 @@ than NAME's, or as another account, is not saved.
 --devtools\`, signed in to claude.ai as NAME) and drives it through a loopback
 DevTools port: focuses the window, clicks Authorize, follows the redirect (or
 hands the CLI the code a code page shows, never printed), then closes that
-Chrome. A step it cannot make (page not loaded, signed out, button missing,
-Authorize stayed disabled, click with no redirect, callback refused) is named
-and handed to you: finish it in that window, the CLI keeps listening until
---wait. claude.ai's Cloudflare check may never clear there.
+Chrome. A step it cannot make (signed out, Authorize stayed disabled, click
+with no redirect, a bot check, ...) is named and handed to you: finish it in
+that window, the CLI keeps listening until --wait. claude.ai's Cloudflare
+check may never clear there.
 --wait=S gives up after S seconds (default ${DEFAULT_WAIT_S}). --dry-run says what would run.
 The current login itself is refused (run \`claude auth login\` directly).
 Ctrl-C stops the batch. --json prints one row per account: {name, ok, email,
