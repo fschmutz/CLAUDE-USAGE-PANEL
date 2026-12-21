@@ -18,10 +18,10 @@ const oauth = name => ({
     accessToken: `at-${name}`, refreshToken: `rt-${name}`, expiresAt: 4_000_000_000_000,
 });
 
-const profile = (name, uuid) => JSON.stringify({
+const profile = (name, uuid, claudeAiOauth = oauth(name)) => JSON.stringify({
     version: 1, name, savedAt: null,
     account: {accountUuid: uuid, emailAddress: `${name.toLowerCase()}@example.com`},
-    credentials: {claudeAiOauth: oauth(name)},
+    credentials: {claudeAiOauth},
 });
 
 /** The two files Claude Code holds for a login, as the store reads them. */
@@ -568,37 +568,27 @@ test('one poll reads ~/.claude.json and each profile once, never per question', 
 });
 
 test('a re-login that lands on disk shows its usage on the next poll, its notice gone', async t => {
-    // OLD's login is dead (no refresh token left, the access token expired):
-    // the row offers the sign-in command. `claudectl account login OLD` then
-    // writes the fresh login into OLD's profile, outside the panel; the next
-    // poll alone must turn the row back into figures, with no notice left.
-    const dead = JSON.stringify({
-        version: 1, name: 'OLD', savedAt: null,
-        account: {accountUuid: 'u-old', emailAddress: 'old@example.com'},
-        credentials: {claudeAiOauth: {accessToken: 'at-OLD', expiresAt: 1}},
-    });
+    // OLD's login is dead (no refresh token left, the access token expired),
+    // so it is never fetched and its row offers the sign-in command.
+    // `claudectl account login OLD` then writes the fresh login into OLD's
+    // profile, outside the panel; the next poll alone must turn the row back
+    // into figures, with no notice left.
     const {c, files} = await controller(t, {
         cli: true,
         files: {
             [`${ACCOUNTS}/PRO.json`]: profile('PRO', 'u-pro'),
-            [`${ACCOUNTS}/OLD.json`]: dead,
+            [`${ACCOUNTS}/OLD.json`]: profile('OLD', 'u-old', {accessToken: 'at-OLD', expiresAt: 1}),
             ...liveLogin('PRO', 'u-pro'),
         },
-        usage: token => (token === 'at-OLD'
-            ? {status: 401, body: {}}
-            : {status: 200, body: {limits: [{kind: 'session', percent: token === 'at-OLD2' ? 41 : 3}]}}),
+        usage: token => ({status: 200, body: {limits: [{kind: 'session', percent: token === 'at-OLD2' ? 41 : 3}]}}),
     });
     await c.refresh([{key: 'session', percent: 3}]);
-    const before = c._state.rows.find(r => r.name === 'OLD');
-    assert.equal(before.cards, null);
+    assert.equal(c._state.rows.find(r => r.name === 'OLD').cards, null);
     assert.deepEqual(c._state.notices.filter(n => n.arg === 'OLD').map(n => [n.kind, n.action]),
         [['login-expired', 'relogin']]);
 
-    files[`${ACCOUNTS}/OLD.json`] = JSON.stringify({
-        version: 1, name: 'OLD', savedAt: null,
-        account: {accountUuid: 'u-old', emailAddress: 'old@example.com'},
-        credentials: {claudeAiOauth: {accessToken: 'at-OLD2', refreshToken: 'rt-OLD2', expiresAt: 4_000_000_000_000}},
-    });
+    files[`${ACCOUNTS}/OLD.json`] = profile('OLD', 'u-old',
+        {accessToken: 'at-OLD2', refreshToken: 'rt-OLD2', expiresAt: 4_000_000_000_000});
     await c.refresh([{key: 'session', percent: 3}]);
     const after = c._state.rows.find(r => r.name === 'OLD');
     assert.equal(after.health, 'valid');
