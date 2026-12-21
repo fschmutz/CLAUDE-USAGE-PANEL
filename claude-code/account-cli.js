@@ -402,7 +402,8 @@ async function login(argv, io, out) {
       const r = await l.login(name, {devtools, waitS, onWaiting: (p) => {
         if (!json) out(`${p.name}: ${describe(p, waitS).waiting}\n`);
       }, onManual: (p, why) => {
-        if (!json) out(`${p.name}: ${why}\n`);
+        // the human's step, said under --json too: the wait goes on silently otherwise
+        (json ? err : out)(`${p.name}: ${why}\n`);
       }, onUrl: (p, url) => {
         (json ? err : out)(`${p.name}: no window? open in a private window: ${url}\n`);
       }});

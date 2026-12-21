@@ -27,7 +27,7 @@ semantic versioning.
   redirect, signed out, a bot check, ...). Stopping it took the CLI's
   localhost listener with it, so an Authorize finished by hand in that window
   came back to a dead port and the sign-in was lost. The step is now said
-  once, named, and handed to you; the CLI keeps
+  once, named, and handed to you (on stderr under `--json`); the CLI keeps
   listening until `--wait`, and a wait that runs out, or a CLI exit, after it
   names the step. A failed step therefore costs up to `--wait` per account
   under `--expired --devtools`, where it used to fail at once. A refused

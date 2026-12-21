@@ -526,3 +526,17 @@ test('login: a CLI that never calls BROWSER is said, not silently waited on', as
     /no Authorize within 2s/);
   assert.deepEqual(manual, ['the CLI opened no page through BROWSER - follow its own browser step']);
 });
+
+test('login CLI --json --devtools: a step handed over is said on stderr, the row names it; stdout stays JSON', async () => {
+  const t = setup({env: {MODE: 'hang'}});
+  let text = '';
+  let errText = '';
+  const io = {...t.io, devtools: fakePage({port: null}).devtools, authorizeTimeouts: FAST,
+    stdout: (s) => { text += s; }, stderr: (s) => { errText += s; }};
+  assert.equal(await main(['login', 'PERSO', '--devtools', '--json', '--wait=2'], io), 1);
+  const noPort = 'its Chrome has no DevTools port of this run (it was already open)';
+  assert.ok(errText.includes(`PERSO: ${noPort} - click inside that window, then Authorize\n`), errText);
+  const [row] = JSON.parse(text);
+  assert.equal(row.ok, false);
+  assert.ok(row.error.startsWith(`PERSO: no Authorize (handed over at: ${noPort}) within 2s, nothing saved`), row.error);
+});
