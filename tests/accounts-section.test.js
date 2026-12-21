@@ -566,3 +566,42 @@ test('one poll reads ~/.claude.json and each profile once, never per question', 
     assert.equal(count(`${HOME}/.claude/.credentials.json`), 0);
     assert.equal(c._state.activeName, 'PRO');
 });
+
+test('a re-login that lands on disk shows its usage on the next poll, its notice gone', async t => {
+    // OLD's login is dead (no refresh token left, the access token expired):
+    // the row offers the sign-in command. `claudectl account login OLD` then
+    // writes the fresh login into OLD's profile, outside the panel; the next
+    // poll alone must turn the row back into figures, with no notice left.
+    const dead = JSON.stringify({
+        version: 1, name: 'OLD', savedAt: null,
+        account: {accountUuid: 'u-old', emailAddress: 'old@example.com'},
+        credentials: {claudeAiOauth: {accessToken: 'at-OLD', expiresAt: 1}},
+    });
+    const {c, files} = await controller(t, {
+        cli: true,
+        files: {
+            [`${ACCOUNTS}/PRO.json`]: profile('PRO', 'u-pro'),
+            [`${ACCOUNTS}/OLD.json`]: dead,
+            ...liveLogin('PRO', 'u-pro'),
+        },
+        usage: token => (token === 'at-OLD'
+            ? {status: 401, body: {}}
+            : {status: 200, body: {limits: [{kind: 'session', percent: token === 'at-OLD2' ? 41 : 3}]}}),
+    });
+    await c.refresh([{key: 'session', percent: 3}]);
+    const before = c._state.rows.find(r => r.name === 'OLD');
+    assert.equal(before.cards, null);
+    assert.deepEqual(c._state.notices.filter(n => n.arg === 'OLD').map(n => [n.kind, n.action]),
+        [['login-expired', 'relogin']]);
+
+    files[`${ACCOUNTS}/OLD.json`] = JSON.stringify({
+        version: 1, name: 'OLD', savedAt: null,
+        account: {accountUuid: 'u-old', emailAddress: 'old@example.com'},
+        credentials: {claudeAiOauth: {accessToken: 'at-OLD2', refreshToken: 'rt-OLD2', expiresAt: 4_000_000_000_000}},
+    });
+    await c.refresh([{key: 'session', percent: 3}]);
+    const after = c._state.rows.find(r => r.name === 'OLD');
+    assert.equal(after.health, 'valid');
+    assert.deepEqual(after.cards.map(k => [k.key, k.percent]), [['session', 41]]);
+    assert.deepEqual(c._state.notices.filter(n => n.arg === 'OLD'), []);
+});
