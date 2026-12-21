@@ -1,0 +1,28 @@
+{
+ "ts": "2026-12-21T22:06:19Z",
+ "skill": "thermo-nuclear-code-quality-review",
+ "session": "86300614-6ef3-4a56-b1f8-4557225fa654",
+ "verdict": "findings-open",
+ "findings_open": 17,
+ "report": "",
+ "reason": "",
+ "fallback": false,
+ "repos": [
+  {
+   "repo": "CLAUDE-USAGE-PANEL",
+   "remote": "git@github.com:fschmutz/CLAUDE-USAGE-PANEL.git",
+   "from": "f98e402cb8ce92971f393ef8937cce24cebac988",
+   "to": "5f1f1f4584cccc2fd31e0660fd3cf28f73ae1d14",
+   "commits": [
+    {
+     "sha": "9f6bae75cab3cb396be7b3adf3652ea4b721adaf",
+     "patch_id": "7db20b8916cce9c2b6936151b86f57e50f2a175b"
+    },
+    {
+     "sha": "5f1f1f4584cccc2fd31e0660fd3cf28f73ae1d14",
+     "patch_id": "917d546279e71fec37f84ff723b081fefdc5549f"
+    }
+   ]
+  }
+ ]
+}

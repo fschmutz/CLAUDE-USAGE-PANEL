@@ -1,0 +1,44 @@
+{
+ "ts": "2026-12-21T22:18:22Z",
+ "skill": "sota-2030",
+ "session": "86300614",
+ "verdict": "fixed",
+ "findings_open": 0,
+ "report": "",
+ "reason": "",
+ "fallback": false,
+ "repos": [
+  {
+   "repo": "CLAUDE-USAGE-PANEL",
+   "remote": "git@github.com:fschmutz/CLAUDE-USAGE-PANEL.git",
+   "from": "f98e402cb8ce92971f393ef8937cce24cebac988",
+   "to": "d84f32000f1801b174b9233453da9333645f27b5",
+   "commits": [
+    {
+     "sha": "9f6bae75cab3cb396be7b3adf3652ea4b721adaf",
+     "patch_id": "7db20b8916cce9c2b6936151b86f57e50f2a175b"
+    },
+    {
+     "sha": "5f1f1f4584cccc2fd31e0660fd3cf28f73ae1d14",
+     "patch_id": "917d546279e71fec37f84ff723b081fefdc5549f"
+    },
+    {
+     "sha": "bf275e90124af4dacf0e775b3891c3e00b7dfb4a",
+     "patch_id": "2cae49a550f54c8d55dfa98c7f850064875dc999"
+    },
+    {
+     "sha": "91a864df015393d70742d6192acd0d922e4c8a72",
+     "patch_id": "07fda2d79f8e1142f6366e5453329ff8f751b6cb"
+    },
+    {
+     "sha": "76fef08d49abc3c6bdd934085b193d53c33b3f6f",
+     "patch_id": "30ca8b4142ff228436e5b56cd3b78de67c5dff74"
+    },
+    {
+     "sha": "d84f32000f1801b174b9233453da9333645f27b5",
+     "patch_id": "df03b014bea952f845c586b1f9ef733e40f29025"
+    }
+   ]
+  }
+ ]
+}
