@@ -65,7 +65,7 @@ wiki page.
 ├── tests/                   # node --test suites + the shared cross-port fixtures
 ├── scripts/                 # install/ targets · pack-gnome · auto-update · session-ping · versions
 │   ├── attribution-guard.sh # the attribution gate (copied from the template; do not fork)
-│   └── tests/               # its fixtures and shell suite (everything else tests from tests/)
+│   └── tests/               # its suite and fixtures, wiki-sync.sh's suite (all copies; the rest tests from tests/)
 ├── tools/                   # tool pins bumped by Dependabot: npm (ccusage · knip · claude-cli · typescript), images (swift · bash32)
 └── install.sh               # unified installer (gnome · statusline · mcp · cli · macos · autoupdate · sessionping)
 ```
@@ -100,8 +100,8 @@ is one commit. Widening the list to land a change is not a thing we do.
 
 The script, `scripts/tests/attribution-guard-test.sh` and
 `scripts/tests/fixtures/` are copied byte for byte from a shared template
-repository and keep its formatting (they are the one exclusion in the
-`no-em-dash` hook). Fix a rule there and copy the file again; do not fork it
+repository and keep its formatting (with the rest of `scripts/tests/`, they are
+the one exclusion in the `no-em-dash` hook). Fix a rule there and copy the file again; do not fork it
 here. Run the suite (32 cases) before you touch it:
 
 ```bash
