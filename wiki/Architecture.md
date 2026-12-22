@@ -382,6 +382,6 @@ set: `scripts/attribution-guard.sh` fails a commit author, committer or `Co-auth
 trailer that [`.github/attribution-allow.txt`](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/blob/main/.github/attribution-allow.txt)
 does not name, and an assistant footer in a commit message or in the pull request body. It is
 copied byte for byte from the shared template repository, with
-`scripts/tests/attribution-guard-test.sh` + `scripts/tests/fixtures/` as its suite; fix a rule
+`scripts/tests/attribution-guard-test.sh` + `lib.sh` + `fixtures/` beside it as its suite; fix a rule
 there and copy it again rather than forking it here. `npm test` + `swift test` cover the
 pure logic and the cross-port parity contract; the rest of CI is on [[CI]].
