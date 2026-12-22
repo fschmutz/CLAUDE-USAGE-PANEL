@@ -4,11 +4,11 @@
     "commit": {
       "author": {
         "name": "Jean-Claude Dubois",
-        "email": "jc.dubois@scalemenow.example"
+        "email": "jc.dubois@example.com"
       },
       "committer": {
         "name": "Jean-Claude Dubois",
-        "email": "jc.dubois@scalemenow.example"
+        "email": "jc.dubois@example.com"
       },
       "message": "docs(runbook): add the failover drill\n"
     },

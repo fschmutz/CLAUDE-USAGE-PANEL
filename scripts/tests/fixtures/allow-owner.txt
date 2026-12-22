@@ -1,0 +1,4 @@
+# The allow-list every case reads unless it names another: the invented owner
+# of the fixtures. A repository's real .github/attribution-allow.txt never
+# reaches a case, so the suite runs the same in every repository that copies it.
+owner@example.com

@@ -236,6 +236,16 @@ function gnomeCheck(t, {shellVersion, tags}) {
     });
 }
 
+test('attribution guard: ci.yml and the edited workflow give the script the same env', () => {
+    const env = (workflow, name) => {
+        const step = job(workflow, name).split('- name: This pull request carries no foreign attribution')[1] ?? '';
+        const block = step.match(/\n {8}env:\n((?: {10}\S[^\n]*\n)+)/);
+        assert.ok(block, `${workflow}: guard step env not found`);
+        return block[1];
+    };
+    assert.equal(env('.github/workflows/ci.yml', 'attribution-guard'), env('.github/workflows/attribution-guard.yml', 'guard'));
+});
+
 test('gnome-shell check: passes when the newest stable major is listed', (t) => {
     const r = gnomeCheck(t, {shellVersion: ['45', '46', '47'], tags: ['3.38.4', '46.2', '47.0', '47.1', '48.alpha', '48.beta', '48.rc']});
     assert.equal(r.status, 0, r.stderr);

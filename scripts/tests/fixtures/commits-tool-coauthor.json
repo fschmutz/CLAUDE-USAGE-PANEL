@@ -1,0 +1,12 @@
+[
+  {
+    "sha": "7777777777777777777777777777777777777777",
+    "commit": {
+      "author": { "name": "owner", "email": "owner@example.com" },
+      "committer": { "name": "owner", "email": "owner@example.com" },
+      "message": "feat(report): add the weekly digest\n\nCo-authored-by: Claude <owner@example.com>\n"
+    },
+    "author": { "login": "owner" },
+    "committer": { "login": "owner" }
+  }
+]

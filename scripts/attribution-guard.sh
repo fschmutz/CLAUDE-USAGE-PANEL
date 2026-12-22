@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# attribution-guard.sh — the author of record is the human who owns the change.
+# attribution-guard.sh: the author of record is the human who owns the change.
 #
 # An assistant that signs its work leaves three kinds of trace, and this check
 # fails the pull request on all three:
@@ -13,8 +13,10 @@
 #      real human whose name collides with one of those words is exempted by a
 #      `name:` entry, which is the only way past this rule.
 #   2. Commit messages. A `Co-authored-by:` trailer naming an address that is
-#      not on the allow-list, or an assistant footer — "Generated with …", a
-#      cursor.com/agents link, a Claude Code attribution, a robot emoji.
+#      not on the allow-list, or a name that reads as a tool even when the
+#      address is allowed ("Co-authored-by: Claude <owner@…>"), or an
+#      assistant footer: "Generated with …", a cursor.com/agents link, a
+#      Claude Code attribution, a robot emoji.
 #   3. The pull request title and body. The CURSOR_AGENT_PR_BODY_BEGIN/END
 #      markers, an agent run link, an "Open in …" footer image, or "Generated
 #      with Claude Code". Both are editable after the last push, so both are
@@ -22,22 +24,28 @@
 #
 # It is deliberately narrow about prose. The bare word "cursor" is a database
 # cursor far more often than it is a tool, so only footer shapes, trailer keys,
-# and URLs count — never a lone word in a sentence.
+# and URLs count: never a lone word in a sentence.
 #
-# The allow-list, in order of precedence:
+# The allow-list is the union of:
 #
 #   .github/attribution-allow.txt   one entry per line, `#` comments
 #   $ATTRIBUTION_ALLOW              the same entries, comma- or newline-separated
-#   fschmutz@premaccess.com         the built-in default, used when neither of
-#                                   the above names a single address
 #
-# A missing or unreadable allow file is a warning, not an error, and the
-# built-in default carries the run: a repository that has not written the file
-# yet still gets a guard, and a guard that failed open on a deleted file would
-# be worth nothing. Both the missing file and the fallback are printed.
+# On a pull request (GITHUB_BASE_REF and the repository set, the default allow
+# file, no ATTRIBUTION_ALLOW_FILE) the file is read from the BASE branch through
+# the API, never from the pull request's own checkout: a pull request that adds
+# its author to its own copy of the list would otherwise vouch for itself. A
+# base read that fails is a violation, never a fallback to the checkout.
+#
+# There is no built-in address: the script is copied byte for byte into
+# repositories with different owners, so the owner is configuration. A missing
+# or unreadable allow file is a warning while $ATTRIBUTION_ALLOW still names an
+# address; when neither names one the run stops with exit 2. A guard that
+# trusted nobody would fail every pull request for the wrong reason, and one
+# that guessed an owner would vouch for the wrong person.
 #
 # An entry is a plain address, `committer:ADDRESS` (accepted as the committer
-# only — this is how a GitHub web merge is allowed), `bot:LOGIN`, or
+# only: this is how a GitHub web merge is allowed), `bot:LOGIN`, or
 # `name:FULL NAME` (a person whose name would otherwise read as a tool).
 # Three structural entries are always present and need no configuration:
 # `committer:noreply@github.com`, and the `dependabot[bot]`,
@@ -73,11 +81,13 @@
 set -uo pipefail
 
 readonly DEFAULT_ALLOW_FILE=".github/attribution-allow.txt"
-readonly DEFAULT_EMAIL="fschmutz@premaccess.com"
 readonly DEFAULT_COMMITTER="noreply@github.com"
 readonly DEFAULT_BOTS="dependabot[bot] github-actions[bot] renovate[bot]"
 readonly NOREPLY_HOST="users.noreply.github.com"
-readonly TOOL_NAME_WORDS="cursor claude copilot codex chatgpt gemini devin"
+# The one list of assistant names. A commit author or committer name holding
+# one as a word reads as a tool (name_is_tool); a "Generated with/by" line
+# naming one anywhere is a footer (forbidden_reason). Add a tool here, once.
+readonly TOOL_WORDS="cursor claude copilot codex chatgpt gpt gemini devin anthropic openai"
 
 readonly COAUTHOR_RE='^[[:space:]]*co-authored-by[[:space:]]*:'
 readonly EMAIL_RE='<([^<>]+)>'
@@ -109,6 +119,12 @@ die() {
   exit 2
 }
 
+# need_value OPTION ARGC: an option that takes a value is not the last argument.
+# Without it `shift 2` fails on the last one and the argument loop never ends.
+need_value() {
+  [ "$2" -ge 2 ] || die "$1 needs a value"
+}
+
 lower() {
   printf '%s' "$1" | tr '[:upper:]' '[:lower:]'
 }
@@ -120,7 +136,7 @@ trim() {
   printf '%s' "${s}"
 }
 
-# report WHERE REASON — WHERE is a short sha, "PR title", or "PR body".
+# report WHERE REASON: WHERE is a short sha, "PR title", or "PR body".
 report() {
   failures=$((failures + 1))
   if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
@@ -148,7 +164,7 @@ warn() {
 
 # --- the allow-list -----------------------------------------------------------
 
-# list_has NEEDLE LIST — LIST is newline-delimited and newline-terminated. The
+# list_has NEEDLE LIST: LIST is newline-delimited and newline-terminated. The
 # needle is quoted inside the pattern, so `dependabot[bot]` is matched as text
 # rather than as a character class.
 list_has() {
@@ -180,12 +196,28 @@ allow_read() {
   done
 }
 
+# allow_from_base: true when the allow-list is the base branch's copy (see the
+# header). ATTRIBUTION_ALLOW_FILE and --allow-file name a file on purpose, and
+# that file is read as named.
+allow_from_base() {
+  [ -n "${GITHUB_BASE_REF:-}" ] && [ -n "${repo}" ] && [ -z "${ATTRIBUTION_ALLOW_FILE:-}" ] &&
+    [ "${allow_file}" = "${DEFAULT_ALLOW_FILE}" ]
+}
+
 load_allow_list() {
-  local bot
-  if [ ! -e "${allow_file}" ]; then
-    warn "${allow_file} is missing — write it, one address per line, and commit it"
+  local bot base_copy
+  if allow_from_base; then
+    command -v gh >/dev/null 2>&1 || die "gh is required to read ${allow_file} from the base branch"
+    if base_copy="$(gh api -H "Accept: application/vnd.github.raw+json" \
+      "repos/${repo}/contents/${allow_file}?ref=${GITHUB_BASE_REF}")"; then
+      allow_read <<<"${base_copy}"
+    else
+      report "allow-list" "could not read ${allow_file} from the base branch ${GITHUB_BASE_REF} of ${repo}: the pull request's own copy is never used"
+    fi
+  elif [ ! -e "${allow_file}" ]; then
+    warn "${allow_file} is missing: write it, one address per line, and commit it"
   elif [ ! -r "${allow_file}" ]; then
-    warn "${allow_file} is not readable — check its permissions"
+    warn "${allow_file} is not readable: check its permissions"
   else
     allow_read <"${allow_file}"
   fi
@@ -193,8 +225,7 @@ load_allow_list() {
     allow_read <<<"$(printf '%s' "${ATTRIBUTION_ALLOW}" | tr ',' '\n')"
   fi
   if [ "${allow_emails}" = $'\n' ]; then
-    warn "no address configured — falling back to the built-in default, ${DEFAULT_EMAIL}"
-    allow_add "${DEFAULT_EMAIL}"
+    die "no address on the allow-list: write ${allow_file}, one address per line, or set ATTRIBUTION_ALLOW"
   fi
   allow_add "committer:${DEFAULT_COMMITTER}"
   for bot in ${DEFAULT_BOTS}; do
@@ -202,7 +233,7 @@ load_allow_list() {
   done
 }
 
-# login_allowed LOGIN — an allow-listed bot account.
+# login_allowed LOGIN: an allow-listed bot account.
 login_allowed() {
   local login
   login="$(lower "$1")"
@@ -210,7 +241,7 @@ login_allowed() {
   list_has "${login}" "${allow_bots}"
 }
 
-# email_allowed ADDRESS ROLE — ROLE is `author` or `committer`.
+# email_allowed ADDRESS ROLE: ROLE is `author` or `committer`.
 email_allowed() {
   local email role local_part bot
   email="$(lower "$1")"
@@ -233,22 +264,22 @@ email_allowed() {
   return 1
 }
 
-# name_is_tool NAME — true when the name beside the address reads as a tool
+# name_is_tool NAME: true when the name beside the address reads as a tool
 # rather than as a person. This one ignores the address deliberately: an
 # assistant that commits through somebody's allow-listed account still signs
-# the history with its own name. A person whose name genuinely collides — a
-# Jean-Claude, a Gemini — is exempted by a `name:` entry, and nothing else
+# the history with its own name. A person whose name genuinely collides (a
+# Jean-Claude, a Gemini) is exempted by a `name:` entry, and nothing else
 # gets past it.
 name_is_tool() {
   local name word re
   name="$(lower "$(trim "$1")")"
   [ -n "${name}" ] && ! list_has "${name}" "${allow_names}" || return 1
   case "${name}" in
-    *"cursor agent"* | *"background agent"* | *"claude code"* | *"ai assistant"* | *"ai agent"* | *"github copilot"* | *openai* | *anthropic* | *"language model"*)
+    *"background agent"* | *"ai assistant"* | *"ai agent"* | *"language model"*)
       return 0
       ;;
   esac
-  for word in ${TOOL_NAME_WORDS}; do
+  for word in ${TOOL_WORDS}; do
     re="(^|[^a-z0-9])${word}($|[^a-z0-9])"
     if [[ "${name}" =~ $re ]]; then
       return 0
@@ -259,7 +290,7 @@ name_is_tool() {
 
 # --- the footer patterns ------------------------------------------------------
 
-# opens_with LOWERED PHRASE — true when the line opens with PHRASE once the
+# opens_with LOWERED PHRASE: true when the line opens with PHRASE once the
 # markdown and punctuation in front of it are stripped: "[cursor agent] …",
 # "- cursor agent", "**Cursor Agent**".
 opens_with() {
@@ -276,14 +307,14 @@ opens_with() {
   return 1
 }
 
-# forbidden_reason LINE — prints why this line is an assistant footer and
+# forbidden_reason LINE: prints why this line is an assistant footer and
 # returns 0 when it is one.
 forbidden_reason() {
-  local lowered
+  local lowered word
   lowered="$(lower "$1")"
 
   # A footer stands on its own line. A sentence that names a tool in passing
-  # is prose — the commit that added this rule names three of them — so these
+  # is prose, the commit that added this rule names three of them, so these
   # two are matched at the head of a line only. Every machine-written form
   # reaches another rule anyway: as a trailer address, inside a link, or after
   # "Generated with".
@@ -323,16 +354,18 @@ forbidden_reason() {
       ;;
   esac
 
-  # "Generated with" on its own is ordinary English — screenshots are generated
+  # "Generated with" on its own is ordinary English: screenshots are generated
   # with Playwright. It is a footer only when it names the thing that wrote it.
   case "${lowered}" in
     *"generated with"* | *"generated by"*)
-      case "${lowered}" in
-        *claude* | *cursor* | *codex* | *copilot* | *chatgpt* | *gpt-* | *gemini* | *anthropic* | *openai*)
-          printf '%s' "\"generated with\" assistant footer"
-          return 0
-          ;;
-      esac
+      for word in ${TOOL_WORDS}; do
+        case "${lowered}" in
+          *"${word}"*)
+            printf '%s' "\"generated with\" assistant footer"
+            return 0
+            ;;
+        esac
+      done
       ;;
   esac
 
@@ -356,14 +389,14 @@ check_identity() {
     report "${sha}" "committer <${committer_email:-unset}> is not on the attribution allow-list (${allow_file})"
   fi
   if name_is_tool "${author_name}"; then
-    report "${sha}" "author name \"${author_name}\" reads as a tool, not a person — exempt a real person with a name: entry in ${allow_file}"
+    report "${sha}" "author name \"${author_name}\" reads as a tool, not a person: exempt a real person with a name: entry in ${allow_file}"
   fi
   if name_is_tool "${committer_name}"; then
-    report "${sha}" "committer name \"${committer_name}\" reads as a tool, not a person — exempt a real person with a name: entry in ${allow_file}"
+    report "${sha}" "committer name \"${committer_name}\" reads as a tool, not a person: exempt a real person with a name: entry in ${allow_file}"
   fi
 }
 
-# check_message_line SHA LINE — one line of one commit message.
+# check_message_line SHA LINE: one line of one commit message.
 check_message_line() {
   local sha="${1:0:12}" text="$2" lowered value email reason
   lowered="$(lower "${text}")"
@@ -379,15 +412,19 @@ check_message_line() {
     elif ! email_allowed "${email}" author; then
       report "${sha}" "Co-authored-by: <${email}> is not on the attribution allow-list"
     fi
+    # An allowed address does not make a tool a co-author: the name is checked too.
+    if name_is_tool "${value%%<*}"; then
+      report "${sha}" "Co-authored-by name \"$(trim "${value%%<*}")\" reads as a tool, not a person: exempt a real person with a name: entry in ${allow_file}"
+    fi
     return 0
   fi
 
   if reason="$(forbidden_reason "${text}")"; then
-    report "${sha}" "commit message: ${reason} — \"$(trim "${text}")\""
+    report "${sha}" "commit message: ${reason}; \"$(trim "${text}")\""
   fi
 }
 
-# check_text LABEL NUMBERED — reads the text from stdin. A title is one line,
+# check_text LABEL NUMBERED: reads the text from stdin. A title is one line,
 # so its line number says nothing; a body's does.
 check_text() {
   local label="$1" numbered="$2" line n=0 reason where
@@ -396,7 +433,7 @@ check_text() {
     if reason="$(forbidden_reason "${line}")"; then
       where="${reason}"
       [ "${numbered}" = true ] && where="${reason} on line ${n}"
-      report "${label}" "${where} — \"$(trim "${line}")\""
+      report "${label}" "${where}: \"$(trim "${line}")\""
     fi
   done
 }
@@ -411,14 +448,31 @@ commits_json() {
     jq -s 'add // []' "${commits_file}"
     return
   fi
-  [ -n "${repo}" ] || die "no repository — pass -R OWNER/REPO or set GITHUB_REPOSITORY"
-  [ -n "${pr}" ] || die "no pull request number — pass --pr N"
+  [ -n "${repo}" ] || die "no repository: pass -R OWNER/REPO or set GITHUB_REPOSITORY"
+  [ -n "${pr}" ] || die "no pull request number: pass --pr N"
   command -v gh >/dev/null 2>&1 || die "gh is required to read the commits"
   gh api "repos/${repo}/pulls/${pr}/commits" --paginate | jq -s 'add // []'
 }
 
+# expect_all_commits COUNT: the commit list of a pull request stops at 250
+# entries, --paginate or not, so a longer one would pass with the rest
+# unchecked. Its own `commits` count is the number the list must reach; a
+# fixture file is complete by definition.
+expect_all_commits() {
+  local expected
+  [ -z "${commits_file}" ] || return 0
+  expected="$(gh api "repos/${repo}/pulls/${pr}" --jq '.commits')" ||
+    die "could not read the commit count of pull request ${pr}"
+  case "${expected}" in
+    '' | *[!0-9]*) die "the commit count of pull request ${pr} is not a number: ${expected}" ;;
+  esac
+  if [ "$1" -ne "${expected}" ]; then
+    die "the API listed $1 of the ${expected} commits of pull request ${pr} (GitHub stops that list at 250): split the pull request"
+  fi
+}
+
 # Fills pr_title and pr_body from the event payload, then the API, then the
-# files given on the command line — later sources win.
+# files given on the command line: later sources win.
 load_pull_request_text() {
   local json=""
   if [ -n "${GITHUB_EVENT_PATH:-}" ] && [ -f "${GITHUB_EVENT_PATH}" ]; then
@@ -432,7 +486,10 @@ load_pull_request_text() {
   # re-reading is what makes a second edit, to either field, still checked.
   # A refresh that cannot happen is an error, never a pass on the stale
   # payload: the edit that triggered the run is exactly what it would miss.
-  if [ "${refresh_text}" = true ] && [ -n "${repo}" ] && [ -n "${pr}" ]; then
+  if [ "${refresh_text}" = true ]; then
+    if [ -z "${repo}" ] || [ -z "${pr}" ]; then
+      die "cannot re-read the pull request title and body without -R OWNER/REPO and --pr N"
+    fi
     command -v gh >/dev/null 2>&1 || die "gh is required to re-read the pull request title and body"
     json="$(gh api "repos/${repo}/pulls/${pr}")" ||
       die "could not re-read the pull request title and body from the API"
@@ -454,26 +511,32 @@ load_pull_request_text() {
 while [ $# -gt 0 ]; do
   case "$1" in
     -R | --repo)
+      need_value "$1" $#
       repo="${2:-}"
       shift 2
       ;;
     --pr)
+      need_value "$1" $#
       pr="${2:-}"
       shift 2
       ;;
     --commits-file)
+      need_value "$1" $#
       commits_file="${2:-}"
       shift 2
       ;;
     --allow-file)
+      need_value "$1" $#
       allow_file="${2:-}"
       shift 2
       ;;
     --title-file)
+      need_value "$1" $#
       title_file="${2:-}"
       shift 2
       ;;
     --body-file)
+      need_value "$1" $#
       body_file="${2:-}"
       shift 2
       ;;
@@ -512,8 +575,9 @@ fi
 
 count="$(printf '%s' "${commits}" | jq 'length')"
 if [ "${count}" -eq 0 ]; then
-  die "the pull request has no commits — nothing to check, which is never right"
+  die "the pull request has no commits: nothing to check, which is never right"
 fi
+expect_all_commits "${count}"
 
 # The fields are split on the unit separator, never a tab: a tab is IFS
 # whitespace, so two in a row collapse into one, and an absent author login
@@ -556,11 +620,11 @@ if [ "${failures}" -gt 0 ]; then
 
 attribution-guard: the author of record is the human who owns the change.
 
-  PR text  — strip the footer from the title or the body, which touches
+  PR text:  strip the footer from the title or the body, which touches
              nothing else:
                gh api -X PATCH repos/OWNER/REPO/pulls/N -f body="$(cat body.md)"
                gh api -X PATCH repos/OWNER/REPO/pulls/N -f title="…"
-  commits  — a wrong author, committer, or trailer is in the history, and
+  commits:  a wrong author, committer, or trailer is in the history, and
              fixing it rewrites it. That is the repository owner's call, and
              the answer has to be an explicit yes before you run:
                git rebase -i --exec 'git commit --amend --no-edit \
@@ -574,4 +638,8 @@ HINT
   exit 1
 fi
 
-info "${count} commit(s) and the pull request title and body carry no foreign attribution"
+if [ "${check_text}" = true ]; then
+  info "${count} commit(s) and the pull request title and body carry no foreign attribution"
+else
+  info "${count} commit(s) carry no foreign attribution (title and body not checked: --commits-only)"
+fi

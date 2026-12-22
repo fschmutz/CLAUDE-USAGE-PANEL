@@ -1,1 +1,1 @@
-[{"sha":"aaaaaaaaaaaaaaaaaaaa","commit":{"author":{"name":"Claude","email":"fschmutz@premaccess.com"},"committer":{"name":"fschmutz","email":"fschmutz@premaccess.com"},"message":"fix: x\n"},"author":null,"committer":{"login":"fschmutz"}}]
+[{"sha":"aaaaaaaaaaaaaaaaaaaa","commit":{"author":{"name":"Claude","email":"owner@example.com"},"committer":{"name":"owner","email":"owner@example.com"},"message":"fix: x\n"},"author":null,"committer":{"login":"owner"}}]

@@ -2,11 +2,11 @@
   {
     "sha": "9999999999999999999999999999999999999999",
     "commit": {
-      "author": { "name": "fschmutz", "email": "fschmutz@premaccess.com" },
+      "author": { "name": "owner", "email": "owner@example.com" },
       "committer": { "name": "GitHub", "email": "noreply@github.com" },
-      "message": "feat(report): add the weekly digest\n\nCo-authored-by: fschmutz <fschmutz@premaccess.com>\n"
+      "message": "feat(report): add the weekly digest\n\nCo-authored-by: owner <owner@example.com>\n"
     },
-    "author": { "login": "fschmutz" },
+    "author": { "login": "owner" },
     "committer": { "login": "web-flow" }
   }
 ]

@@ -295,18 +295,21 @@ jobs:
   # The author of record is the human who owns the change: no commit here is
   # authored or committed by an address .github/attribution-allow.txt does not
   # name, under a NAME that reads as a tool whatever address it carries,
-  # carries a `Co-authored-by:` trailer naming anyone else, or ends in an
-  # assistant footer - and neither does the pull request title or body.
+  # carries a `Co-authored-by:` trailer naming anyone else or a tool, or ends in
+  # an assistant footer - and neither does the pull request title or body.
   # Attribution is appended by TOOLS, after the author stopped looking (a
   # commit-msg hook, a platform's PR footer, a default git identity in a
   # container), so it is invisible at the moment it happens and permanent once
   # pushed.
   #
-  # scripts/attribution-guard.sh and its fixtures are copied byte for byte from
-  # the shared GITHUB-TEMPLATE repository: fix a rule THERE and copy it again,
-  # never fork it in place. The fixtures run first, because a guard that has
-  # quietly stopped matching is worse than no guard - the check is green either
-  # way. .github/workflows/attribution-guard.yml runs the same two commands on
+  # The allow file is read from the BASE branch through the API, never from the
+  # pull request's own copy.
+  #
+  # scripts/attribution-guard.sh, its suite, scripts/tests/lib.sh and the
+  # fixtures are copied byte for byte from the shared GITHUB-TEMPLATE
+  # repository: fix a rule THERE and copy it again, never fork it in place. The
+  # fixtures run first, because a guard that has quietly stopped matching is
+  # worse than no guard - the check is green either way. .github/workflows/attribution-guard.yml runs the same two commands on
   # a `pull_request` of type `edited`, the one event this workflow does not see.
   attribution-guard:
     name: attribution guard
@@ -329,6 +332,7 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
+          ATTRIBUTION_ALLOW: ${{ vars.ATTRIBUTION_ALLOW }}
         # --refresh-text reads the live title and body, so a re-run after a
         # description fix sees the fix instead of the original event payload.
         run: ./scripts/attribution-guard.sh --refresh-text

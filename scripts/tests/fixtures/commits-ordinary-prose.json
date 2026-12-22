@@ -2,11 +2,11 @@
   {
     "sha": "cccccccccccccccccccccccccccccccccccccccc",
     "commit": {
-      "author": { "name": "fschmutz", "email": "fschmutz@premaccess.com" },
-      "committer": { "name": "fschmutz", "email": "fschmutz@premaccess.com" },
+      "author": { "name": "owner", "email": "owner@example.com" },
+      "committer": { "name": "owner", "email": "owner@example.com" },
       "message": "fix(db): close the cursor when the query throws\n\nThe server-side cursor outlived the request and held a connection open.\nThe fixture below was generated with Playwright, not by hand.\nSee https://cursor.com/pricing for why we moved off the paid tier.\n"
     },
-    "author": { "login": "fschmutz" },
-    "committer": { "login": "fschmutz" }
+    "author": { "login": "owner" },
+    "committer": { "login": "owner" }
   }
 ]
