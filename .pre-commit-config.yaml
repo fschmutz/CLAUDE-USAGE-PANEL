@@ -63,8 +63,14 @@ repos:
   - repo: https://github.com/scop/pre-commit-shfmt
     rev: f610ff2b04f2e83e576ee003a985cff981e338fe  # frozen: v3.15.0-1
     hooks:
+      # -d prints the diff and exits 1. These args replace the hook's own
+      # `--write`, and without -d shfmt only printed the formatted file and
+      # exited 0, so the hook could never fail.
+      # The exclusion is the shell files copied BYTE FOR BYTE from the shared
+      # GITHUB-TEMPLATE repository, which keep that repository's formatting.
       - id: shfmt
-        args: [-i, "4", -ci]
+        args: [-d, -i, "4", -ci]
+        exclude: ^scripts/(attribution-guard|wiki-sync|tests/(attribution-guard-test|wiki-sync-test|lib))\.sh$
 
   # Markdown
   - repo: https://github.com/igorshubovych/markdownlint-cli
@@ -105,7 +111,7 @@ repos:
         language: system
         entry: bash -c 'd=$(printf "\342\200\224"); out=$(grep -Hn "$d" "$@" || true); if [ -n "$out" ]; then echo "$out"; echo "em-dash (U+2014) is forbidden; use - or rephrase"; exit 1; fi' --
         types: [text]
-        exclude: ^(scripts/attribution-guard\.sh|scripts/tests/.*|\.github/workflows/attribution-guard\.yml)$
+        exclude: ^(scripts/attribution-guard\.sh|scripts/tests/(attribution-guard-test\.sh|fixtures/.*)|\.github/workflows/attribution-guard\.yml)$
       # Swift (uses the toolchain's built-in swift-format)
       - id: swift-format
         name: swift-format lint

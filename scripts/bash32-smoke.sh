@@ -50,7 +50,10 @@ echo "== install.sh --dry-run, every advertised target =="
 # a race that passes locally and fails on a CI runner.
 list_out="$(bash "$ROOT/install.sh" --list)"
 targets="$(printf '%s\n' "$list_out" | awk -F: '/^ *all:/ {print $2}')"
-[ -n "$targets" ] || { echo "  FAIL  could not read the target list from --list"; exit 1; }
+[ -n "$targets" ] || {
+    echo "  FAIL  could not read the target list from --list"
+    exit 1
+}
 
 for t in $targets; do
     if bash "$ROOT/install.sh" --dry-run "$t" >/dev/null 2>&1; then
