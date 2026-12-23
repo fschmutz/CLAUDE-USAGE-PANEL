@@ -615,7 +615,9 @@ with the user's Admin API key.
   guard ran are declared by id + kind + reason in
   `.github/private-names-history`, never a new one; findings print location only). `no-em-dash` bans U+2014 in every text file: use `-`.
 - ESLint runs with `--max-warnings=0`; Swift with `swift format lint --strict`.
-  Shell is shellcheck + shfmt (`-i 4 -ci`). All gated by pre-commit **and** CI.
+  Shell is shellcheck + shfmt (`-d -i 4 -ci`; the scripts copied from
+  GITHUB-TEMPLATE are excluded by name and keep its format). All gated by
+  pre-commit **and** CI.
 - Bump `version` in `package.json`, `version-name` in `metadata.json`, and update
   `CHANGELOG.md` together when releasing (see `PUBLISHING.md`). `package.json` is
   the single source of truth for the macOS bundle version - `install.sh macos`

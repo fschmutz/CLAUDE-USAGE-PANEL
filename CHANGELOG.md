@@ -22,6 +22,8 @@ semantic versioning.
 
 ### Fixed
 
+- The `shfmt` pre-commit hook fails on a badly formatted script: it ran
+  without `-d`, printed the result and always passed.
 - `claudectl account login NAME --devtools` no longer fails at once with "button
   missing" when claude.ai shows Cloudflare's "Performing security
   verification" page before Authorize. The check is the human's step: said
