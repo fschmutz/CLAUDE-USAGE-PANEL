@@ -1,0 +1,24 @@
+{
+ "ts": "2026-12-23T21:31:45Z",
+ "skill": "sota-2030",
+ "session": "95e985e5-248e-46f7-8d6b-e9ca62fa1e6c",
+ "verdict": "declared-skip",
+ "findings_open": 0,
+ "report": "full gate green on c298bb2; the exclusions were read from .pre-commit-config.yaml and the count from a run of the suite",
+ "reason": "docs only: one sentence corrected in three Markdown files and a case count, no code, config or workflow",
+ "fallback": false,
+ "repos": [
+  {
+   "repo": "CLAUDE-USAGE-PANEL",
+   "remote": "git@github.com:fschmutz/CLAUDE-USAGE-PANEL.git",
+   "from": "4b1551495aa14d595938a76181b8cc2f194b39d6",
+   "to": "c298bb2aa9d0db2bd5869b1121642b7767f170ae",
+   "commits": [
+    {
+     "sha": "c298bb2aa9d0db2bd5869b1121642b7767f170ae",
+     "patch_id": "198f43ac47c65ba1af0527b61102076f781fe9bb"
+    }
+   ]
+  }
+ ]
+}
