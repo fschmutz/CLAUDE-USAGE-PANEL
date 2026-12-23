@@ -115,9 +115,9 @@ This one is enforced, not requested. The `attribution guard` job reads every
 commit in the pull request, plus its title and body, and fails on an author or
 committer address that is not in `.github/attribution-allow.txt`, on an author
 or committer **name** that reads as a tool even when the address is fine, on a
-`Co-authored-by:` trailer naming anybody else, and on an assistant footer: a
-"Generated with …" line, an agent run link, the body markers a tool wraps a
-description in. Commit as the human who owns the change, with that human's
+`Co-authored-by:` trailer naming anybody else or a tool, and on an assistant
+footer: a "Generated with …" line, an agent run link, the body markers a tool
+wraps a description in. Commit as the human who owns the change, with that human's
 name as well as their address, write the title and the description yourself,
 and do not touch the allow-list to get a green check: adding the identity you
 are running as, or deleting the file, is the one thing the rule exists to stop.

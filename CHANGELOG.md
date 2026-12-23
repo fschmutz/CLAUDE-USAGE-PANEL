@@ -47,6 +47,10 @@ semantic versioning.
   the first line, not only once stdin ends, and the exit stays 0. A broken
   stdin (`ECONNRESET`, `EIO`) now ends the session the same way; any other
   stdin read fault exits 1.
+- A pull request can no longer add its own author to the attribution guard's
+  allow list: the guard reads the list from the base branch. It also checks
+  the name in a `Co-authored-by:` trailer, carries no built-in address, and
+  refuses a pull request whose commit list the API cut short.
 
 ## [3.14.0] - 2026-12-16
 

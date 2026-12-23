@@ -2,11 +2,11 @@
   {
     "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     "commit": {
-      "author": { "name": "fschmutz", "email": "fschmutz@premaccess.com" },
-      "committer": { "name": "fschmutz", "email": "fschmutz@premaccess.com" },
+      "author": { "name": "owner", "email": "owner@example.com" },
+      "committer": { "name": "owner", "email": "owner@example.com" },
       "message": "chore(ci): retry the flaky step\n\nCo-Authored-By: Cursor Agent <cursoragent@cursor.com>\n"
     },
-    "author": { "login": "fschmutz" },
-    "committer": { "login": "fschmutz" }
+    "author": { "login": "owner" },
+    "committer": { "login": "owner" }
   }
 ]

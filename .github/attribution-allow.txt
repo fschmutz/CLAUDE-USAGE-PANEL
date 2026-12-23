@@ -22,11 +22,15 @@
 # collides - a Jean-Claude, a Gemini - needs a `name:` line here, which is the
 # only way past that rule.
 #
-# Delete this file and the guard still runs: it warns, falls back to the
-# address built into the script, and keeps failing everybody else.
+# On a pull request the guard reads this file from the base branch, never from
+# the pull request's own copy: a new address counts once it is on main.
+#
+# The script carries no address of its own. Delete this file on main and every
+# pull request is red, whatever $ATTRIBUTION_ALLOW says; leave it with comments
+# only and the guard stops with an error unless that variable names an address.
 #
 # An outside contributor's address is not here. Their first pull request is red
-# until a maintainer adds it, which is one commit; see CONTRIBUTING.md.
+# until a maintainer lands it on main, which is one commit; see CONTRIBUTING.md.
 
 # The maintainer, under both addresses this repository's history uses: the work
 # address, and the GitHub forwarding address a squash merge or a commit made

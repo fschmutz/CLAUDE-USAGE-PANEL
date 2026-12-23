@@ -61,9 +61,10 @@ body** (the agent body markers, a link to an agent run, an "Open in …" footer,
 a "Generated with …" line).
 
 The **name** beside the address is a check of its own, and an allow-listed
-address does not excuse it: a commit authored by "Cursor Agent" or "Claude"
-fails whatever address it carries, because an assistant committing through
-somebody's account still signs the history with its own name. A real person
+address does not excuse it: a commit authored by "Cursor Agent" or "Claude", or
+naming one in a `Co-authored-by:` trailer, fails whatever address it carries,
+because an assistant committing through somebody's account still signs the
+history with its own name. A real person
 whose name collides - a Jean-Claude, a Gemini - is exempted by a `name:` line
 in the allow file, and nothing else gets past that rule.
 
@@ -73,20 +74,22 @@ and URLs count, and the two bare agent phrases are matched at the head of a
 line only. A commit message naming three assistants mid-sentence - which is
 what a commit changing this guard looks like - passes.
 
-Deleting the allow file does not open the gate: the guard warns, falls back to
-the address built into the script, and keeps failing everybody else.
-`scripts/tests/attribution-guard-test.sh` runs first, 33 cases over
+The allow file is read from the **base branch** through the API, never from the
+pull request's own copy. Deleting the file does not open the gate: the script
+carries no address of its own, so every pull request turns red.
+`scripts/tests/attribution-guard-test.sh` runs first, over
 `scripts/tests/fixtures/` - a guard that has quietly stopped matching is worse
 than no guard, because the check is green either way.
 
-The script, its suite and its fixtures are copied **byte for byte** from the
-shared template repository, which is why they are formatted to that repo's
+The script, its suite, `scripts/tests/lib.sh` and its fixtures are copied
+**byte for byte** from the shared template repository, which is why they are formatted to that repo's
 style and are excluded from the `no-em-dash` hook: fix a rule there and copy it
 again, never fork it in place. Only the allow list is this repo's own.
 
 Your own address has to be on that list before your commits pass, so a first
-pull request from a new contributor is red until a maintainer adds it in its
-own commit. Widening the list is never a step on the way to a green check.
+pull request from a new contributor is red until a maintainer adds it on main,
+in its own commit. Widening the list is never a step on the way to a green
+check.
 
 The guard reads the commits through `repos/:repo/pulls/:number/commits`, so it
 runs on pull requests only; nothing reaches `main` another way. A title and a

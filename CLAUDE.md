@@ -143,12 +143,13 @@ committer address is not on `.github/attribution-allow.txt` (plus the built-in
 `github-actions[bot]` / `renovate[bot]` logins), whose author or committer
 NAME reads as a tool whatever address it carries (a real person who collides
 needs a `name:` line; nothing else gets past it), a `Co-authored-by:` trailer
-naming anyone else, an assistant footer in a commit message, and the same in
+naming anyone else or a tool, an assistant footer in a commit message, and the same in
 the PR title and body. Prose is safe on purpose: only footer shapes, trailer
-keys and URLs count, and the bare agent phrases only at the head of a line. A
-missing or unreadable allow file warns and falls back to the built-in address
-rather than failing open. The script,
-`scripts/tests/attribution-guard-test.sh` (33 cases) and
+keys and URLs count, and the bare agent phrases only at the head of a line. The
+allow file is read from the BASE branch through the API, never from the pull
+request's own copy; the script carries no address of its own, and with none
+configured it stops with an error. The script,
+`scripts/tests/attribution-guard-test.sh`, `scripts/tests/lib.sh` and
 `scripts/tests/fixtures/` are copied BYTE FOR BYTE from the shared
 GITHUB-TEMPLATE repository: fix a rule there and copy it again, never fork it
 in place - which is why they keep that repo's formatting and, with the rest of

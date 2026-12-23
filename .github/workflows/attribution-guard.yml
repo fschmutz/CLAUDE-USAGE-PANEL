@@ -1,6 +1,6 @@
 name: attribution-guard
 
-# Bundle A — core. Always on.
+# Bundle A: core. Always on.
 #
 # The author of record is the human who owns the change. This job fails a pull
 # request that carries somebody else's name: a commit authored or committed by
@@ -25,8 +25,9 @@ name: attribution-guard
 # ruleset: the push side of the guard is the `attribution-guard` job of
 # `ci.yml`, behind that gate, and this workflow keeps only the `edited` type -
 # the one `ci.yml` cannot see without rebuilding every other gate on a title or
-# description edit. Both run the same two commands against the same script, so
-# neither can drift; only the trigger and the check name differ.
+# description edit. Both run the same two commands against the same script with the
+# same env (tests/ci-release.test.js); only the trigger and the check name
+# differ.
 on:
   pull_request:
     types: [edited]
@@ -55,9 +56,15 @@ jobs:
       - name: The guard still catches what it is for
         run: ./scripts/tests/attribution-guard-test.sh
 
-      # GH_TOKEN is the pull request's own read-only token: the script calls
-      # repos/:repo/pulls/:number/commits, and nothing else.
+      # GH_TOKEN is the pull request's own read-only token: the script reads the
+      # pull request, its commits, and the base branch's allow file
+      # (repos/:repo/contents/.github/attribution-allow.txt?ref=BASE), and
+      # nothing else: contents: read for the allow file, pull-requests: read for
+      # the pull request and its commits. The ATTRIBUTION_ALLOW repository
+      # variable adds addresses without writing them in the tree; unset, as
+      # here, it adds nothing and the allow file alone applies.
       - name: This pull request carries no foreign attribution
         env:
           GH_TOKEN: ${{ github.token }}
+          ATTRIBUTION_ALLOW: ${{ vars.ATTRIBUTION_ALLOW }}
         run: ./scripts/attribution-guard.sh
