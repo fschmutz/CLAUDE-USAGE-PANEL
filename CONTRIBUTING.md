@@ -103,9 +103,10 @@ change is not a thing we do.
 
 The script, `scripts/tests/attribution-guard-test.sh`, its harness `lib.sh` and
 `scripts/tests/fixtures/` are copied byte for byte from a shared template
-repository and keep its formatting (with the rest of `scripts/tests/`, they are
-the one exclusion in the `no-em-dash` hook). Fix a rule there and copy the file again; do not fork it
-here. Run the suite (32 cases) before you touch it:
+repository and keep its formatting. The `no-em-dash` hook excludes the script,
+its suite, the fixtures and `.github/workflows/attribution-guard.yml`, and
+nothing else in `scripts/tests/`. Fix a rule there and copy the file again; do
+not fork it here. Run the suite (52 cases) before you touch it:
 
 ```bash
 scripts/tests/attribution-guard-test.sh

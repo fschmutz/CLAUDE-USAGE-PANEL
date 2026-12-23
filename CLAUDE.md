@@ -152,9 +152,10 @@ configured it stops with an error. The script,
 `scripts/tests/attribution-guard-test.sh`, `scripts/tests/lib.sh` and
 `scripts/tests/fixtures/` are copied BYTE FOR BYTE from the shared
 GITHUB-TEMPLATE repository: fix a rule there and copy it again, never fork it
-in place - which is why they keep that repo's formatting and, with the rest of
-`scripts/tests/`, are the one exclusion in the `no-em-dash` hook. Only the
-allow list is ours. The guard
+in place - which is why they keep that repo's formatting. The `no-em-dash` hook
+excludes the script, its suite, the fixtures and
+`.github/workflows/attribution-guard.yml`, and nothing else in
+`scripts/tests/`. Only the allow list is ours. The guard
 needs the pull request (it reads `pulls/:number/commits`), so the ci.yml job
 runs it on `pull_request` only, and `.github/workflows/attribution-guard.yml`
 re-runs the same two commands on the `edited` type - the title and body are

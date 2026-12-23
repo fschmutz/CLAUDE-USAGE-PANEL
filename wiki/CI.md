@@ -82,9 +82,10 @@ carries no address of its own, so every pull request turns red.
 than no guard, because the check is green either way.
 
 The script, its suite, `scripts/tests/lib.sh` and its fixtures are copied
-**byte for byte** from the shared template repository, which is why they are formatted to that repo's
-style and are excluded from the `no-em-dash` hook: fix a rule there and copy it
-again, never fork it in place. Only the allow list is this repo's own.
+**byte for byte** from the shared template repository, which is why they keep
+that repo's style and are excluded from the `shfmt` hook (the shell files) and
+the `no-em-dash` hook (all but `lib.sh`): fix a rule there and copy it again,
+never fork it in place. Only the allow list is this repo's own.
 
 Your own address has to be on that list before your commits pass, so a first
 pull request from a new contributor is red until a maintainer adds it on main,
