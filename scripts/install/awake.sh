@@ -14,8 +14,8 @@
 # default (awake-enabled / awakeEnabled) and lid mode off inside it
 # (awake-lid-enabled / awakeLidEnabled).
 AW_UNIT="claude-usage-panel-awake"                     # systemd user units
-AW_LABEL="io.github.fschmutz.claude-usage-panel.awake"  # launchd agent
-AW_CRON_TAG="# claude-usage-panel awake backstop"       # cron marker line
+AW_LABEL="io.github.fschmutz.claude-usage-panel.awake" # launchd agent
+AW_CRON_TAG="# claude-usage-panel awake backstop"      # cron marker line
 AW_SUDOERS="${CUP_TEST_SUDOERS:-/etc/sudoers.d/claude-usage-panel-awake}"
 
 _awake_installed() { _sched_installed "$AW_UNIT" "$AW_LABEL" "$AW_CRON_TAG"; }

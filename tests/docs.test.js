@@ -96,6 +96,22 @@ test('wiki/Architecture.md Quality names every non-hygiene pre-commit hook', () 
         assert.ok(quality.includes(`\`${id}\``), `Architecture Quality misses hook ${id}`);
 });
 
+test('the shfmt hook diffs, so a badly formatted script fails it', () => {
+    // Our args replace the hook's own `--write`: without -d shfmt prints the
+    // formatted file and exits 0, so the gate passed on unformatted scripts.
+    const hook = read('.pre-commit-config.yaml').match(/- id: shfmt\n\s+args: \[([^\]]+)\]\n\s+exclude: (\S+)\n/);
+    assert.ok(hook, 'shfmt hook args and exclude not found');
+    assert.ok(hook[1].split(',').map(a => a.trim()).includes('-d'), `shfmt args: ${hook[1]}`);
+    // Only the byte-for-byte template copies escape it, never a script of ours.
+    const copies = ['attribution-guard.sh', 'wiki-sync.sh', 'tests/attribution-guard-test.sh',
+        'tests/wiki-sync-test.sh', 'tests/lib.sh'].map(f => `scripts/${f}`);
+    const shell = ['install.sh', ...fs.readdirSync(path.join(ROOT, 'scripts'), {recursive: true})
+        .filter(f => f.endsWith('.sh')).map(f => `scripts/${f.split(path.sep).join('/')}`)];
+    assert.ok(shell.length > 20);
+    for (const f of shell.filter(s => new RegExp(hook[2]).test(s)))
+        assert.ok(copies.includes(f), `${f} is ours and escapes shfmt`);
+});
+
 test('PUBLISHING.md rebuilds the GNOME zip the way release.yml does', () => {
     const pub = read('PUBLISHING.md');
     assert.match(read('.github/workflows/release.yml'), /scripts\/pack-gnome\.sh/);

@@ -182,8 +182,8 @@ install_macos() {
     # must not turn into a swift build the day a toolchain shows up
     local how=build marker
     marker="$(_state_dir)/macos-prebuilt"
-    if $PREBUILT || ! command -v swift >/dev/null \
-        || { [ "${action:-}" = update ] && [ -f "$marker" ]; }; then
+    if $PREBUILT || ! command -v swift >/dev/null ||
+        { [ "${action:-}" = update ] && [ -f "$marker" ]; }; then
         how=prebuilt
     fi
     if [ "$how" = prebuilt ] && $BUILD_ONLY; then
