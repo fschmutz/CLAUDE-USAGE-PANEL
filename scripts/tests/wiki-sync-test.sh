@@ -8,9 +8,12 @@
 # bare "wiki" remote, and reads back what landed there. The cases that matter:
 # a run outside GitHub Actions is refused before it touches anything (the wiki
 # is published by the wiki workflow only, never from a laptop), a gitignored
-# file under wiki/ is never published, and a run with an untracked or
-# uncommitted change under wiki/ is refused (it once copied the working tree,
-# so a stray export or a draft reached the GitHub wiki).
+# file under wiki/ is never published (the sync once copied the working tree,
+# so a stray export or a draft reached the GitHub wiki), and a run with an
+# untracked or uncommitted change under wiki/ is refused.
+#
+# The last cases read .github/workflows/wiki.yml itself: a default-branch run
+# that does not publish has to say so, since a skipped job prints nothing.
 #
 # Git runs without the global and system config, so no push guard, alias or
 # hook of the machine running the suite is involved.
@@ -24,6 +27,7 @@ set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 
 readonly SCRIPT="scripts/wiki-sync.sh"
+readonly WORKFLOW=".github/workflows/wiki.yml"
 
 # shellcheck source=lib.sh
 . scripts/tests/lib.sh
@@ -93,12 +97,13 @@ dir="${scratch}/unreachable"
 setup "${dir}"
 last_output="$(cd "${dir}/src" && GITHUB_ACTIONS=true WIKI_URL="https://x-access-token:s3cr3t-t0ken@127.0.0.1:1/o/r.wiki.git" ./scripts/wiki-sync.sh 2>&1)"
 status=$?
+label="an unreachable wiki prints git's error, token never shown, annotated as a failed clone, not a missing wiki"
 if [ "${status}" -eq 1 ] && ! grep -qF "s3cr3t-t0ken" <<<"${last_output}" \
   && grep -qF "127.0.0.1" <<<"${last_output}" && grep -qF "title=Wiki clone failed" <<<"${last_output}" \
   && ! grep -qF "title=Wiki not initialised" <<<"${last_output}"; then
-  ok "an unreachable wiki prints git's error, token never shown, annotated as a failed clone, not a missing wiki"
+  ok "${label}"
 else
-  fail "an unreachable wiki prints git's error, token never shown, annotated as a failed clone, not a missing wiki (exit ${status})" "${last_output}"
+  fail "${label} (exit ${status})" "${last_output}"
 fi
 
 # Git redacts credentials from its own errors, so the case above passes with or
@@ -134,12 +139,13 @@ setup "${dir}"
 fake_git "${dir}" fatal
 last_output="$(cd "${dir}/src" && PATH="${dir}/bin:${PATH}" GITHUB_ACTIONS=true WIKI_URL="https://x-access-token:s3cr3t@t0ken@example.com/o/r.wiki.git" ./scripts/wiki-sync.sh 2>&1)"
 status=$?
+label="a missing wiki echoing the URL: credentials masked, an @ in the token too, annotated as not initialised"
 if [ "${status}" -eq 1 ] && ! grep -qF "s3cr3t" <<<"${last_output}" && ! grep -qF "t0ken" <<<"${last_output}" \
   && grep -qF "https://***@example.com/o/r.wiki.git" <<<"${last_output}" \
   && grep -qF "title=Wiki not initialised" <<<"${last_output}"; then
-  ok "a missing wiki echoing the URL: credentials masked, an @ in the token too, annotated as not initialised"
+  ok "${label}"
 else
-  fail "a missing wiki echoing the URL: credentials masked, an @ in the token too, annotated as not initialised (exit ${status})" "${last_output}"
+  fail "${label} (exit ${status})" "${last_output}"
 fi
 
 dir="${scratch}/remote-not-found"
@@ -147,49 +153,54 @@ setup "${dir}"
 fake_git "${dir}" remote
 last_output="$(cd "${dir}/src" && PATH="${dir}/bin:${PATH}" GITHUB_ACTIONS=true WIKI_URL="https://x-access-token:s3cr3t@example.com/o/r.wiki.git" ./scripts/wiki-sync.sh 2>&1)"
 status=$?
+label="GitHub's 'remote: Repository not found.' alone is annotated as a missing wiki"
 if [ "${status}" -eq 1 ] && grep -qF "title=Wiki not initialised" <<<"${last_output}"; then
-  ok "GitHub's 'remote: Repository not found.' alone is annotated as a missing wiki"
+  ok "${label}"
 else
-  fail "GitHub's 'remote: Repository not found.' alone is annotated as a missing wiki (exit ${status})" "${last_output}"
+  fail "${label} (exit ${status})" "${last_output}"
 fi
 
 dir="${scratch}/no-url"
 setup "${dir}"
 last_output="$(cd "${dir}/src" && env -u WIKI_URL GITHUB_ACTIONS=true ./scripts/wiki-sync.sh 2>&1)"
 status=$?
+label="in CI without WIKI_URL the sync refuses instead of guessing a remote"
 if [ "${status}" -eq 1 ] && grep -qF "WIKI_URL is not set" <<<"${last_output}"; then
-  ok "in CI without WIKI_URL the sync refuses instead of guessing a remote"
+  ok "${label}"
 else
-  fail "in CI without WIKI_URL the sync refuses instead of guessing a remote (exit ${status})" "${last_output}"
+  fail "${label} (exit ${status})" "${last_output}"
 fi
 
 dir="${scratch}/clean"
 setup "${dir}"
 sync "${dir}"
+label="a clean wiki/ is published as committed, the gitignored export left out"
 if [ "${status}" -eq 0 ] && [ "$(published "${dir}" | tr '\n' ' ')" = "Guide.md Home.md " ]; then
-  ok "a clean wiki/ is published as committed, the gitignored export left out"
+  ok "${label}"
 else
-  fail "a clean wiki/ is published as committed, the gitignored export left out (exit ${status}: $(published "${dir}" | tr '\n' ' '))" "${last_output}"
+  fail "${label} (exit ${status}: $(published "${dir}" | tr '\n' ' '))" "${last_output}"
 fi
 
 dir="${scratch}/untracked"
 setup "${dir}"
 printf '%s\n' '# Draft' >"${dir}/src/wiki/Draft.md"
 sync "${dir}"
+label="an untracked page under wiki/ is refused, not published"
 if [ "${status}" -eq 1 ] && grep -qF "not committed" <<<"${last_output}" && ! published "${dir}" | grep -qx Draft.md; then
-  ok "an untracked page under wiki/ is refused, not published"
+  ok "${label}"
 else
-  fail "an untracked page under wiki/ is refused, not published (exit ${status})" "${last_output}"
+  fail "${label} (exit ${status})" "${last_output}"
 fi
 
 dir="${scratch}/modified"
 setup "${dir}"
 printf '%s\n' '# Home, edited and not committed' >"${dir}/src/wiki/Home.md"
 sync "${dir}"
+label="an uncommitted edit under wiki/ is refused, the wiki left as it was"
 if [ "${status}" -eq 1 ] && grep -qF "not committed" <<<"${last_output}" && [ "$(git -C "${dir}/wiki.git" show master:Home.md)" = "made in the UI" ]; then
-  ok "an uncommitted edit under wiki/ is refused, the wiki left as it was"
+  ok "${label}"
 else
-  fail "an uncommitted edit under wiki/ is refused, the wiki left as it was (exit ${status})" "${last_output}"
+  fail "${label} (exit ${status})" "${last_output}"
 fi
 
 dir="${scratch}/deleted"
@@ -197,10 +208,56 @@ setup "${dir}"
 git "${ID[@]}" -C "${dir}/src" rm -q wiki/Guide.md
 git "${ID[@]}" -C "${dir}/src" commit -q -m "docs: drop the guide"
 sync "${dir}"
+label="a page deleted in a commit is deleted from the wiki"
 if [ "${status}" -eq 0 ] && [ "$(published "${dir}" | tr '\n' ' ')" = "Home.md " ]; then
-  ok "a page deleted in a commit is deleted from the wiki"
+  ok "${label}"
 else
-  fail "a page deleted in a commit is deleted from the wiki (exit ${status}: $(published "${dir}" | tr '\n' ' '))" "${last_output}"
+  fail "${label} (exit ${status}: $(published "${dir}" | tr '\n' ' '))" "${last_output}"
+fi
+
+# job ID: the lines of job ID in the wiki workflow.
+job() {
+  awk -v id="$1" '/^(  )?[^ #]/ { inside = ($0 == "  " id ":") } inside' "${WORKFLOW}"
+}
+
+# job_if ID: the condition of job ID.
+job_if() {
+  job "$1" | sed -n 's/^    if: //p'
+}
+
+# job_run ID: the script of the one `run: |` step of job ID.
+job_run() {
+  job "$1" | awk '/^        run: \|$/ { on = 1; next } on && NF && !/^          / { exit } on { print substr($0, 11) }'
+}
+
+# The whole condition of each job, not a part of it. `needs:` would skip the
+# warning together with the job it waits on, and an `if:` on a step could mute it.
+on_default="github.ref == format('refs/heads/{0}', github.event.repository.default_branch)"
+warn_job="$(job warn-unpublished)"
+label="on the default branch the wiki workflow either publishes or warns, on the same WIKI_SYNC test"
+if [ "$(job_if publish)" = "${on_default} && vars.WIKI_SYNC == 'true'" ] \
+  && [ "$(job_if warn-unpublished)" = "${on_default} && vars.WIKI_SYNC != 'true'" ] \
+  && ! grep -qE '^    needs:|^      (- |  )if:' <<<"${warn_job}"; then
+  ok "${label}"
+else
+  fail "${label}" "publish: $(job_if publish)
+${warn_job}"
+fi
+
+# Run as the runner does: bash -e, the summary a file named by the variable.
+dir="${scratch}/warn-unpublished"
+mkdir -p "${dir}"
+job_run warn-unpublished >"${dir}/run.sh"
+: >"${dir}/summary.md"
+last_output="$(GITHUB_STEP_SUMMARY="${dir}/summary.md" bash -e "${dir}/run.sh" 2>&1)"
+status=$?
+label="an unpublished wiki leaves a warning and a job-summary line, both naming WIKI_SYNC"
+if [ "${status}" -eq 0 ] && grep -q '^::warning .*WIKI_SYNC' <<<"${last_output}" \
+  && grep -qF "WIKI_SYNC" "${dir}/summary.md"; then
+  ok "${label}"
+else
+  fail "${label} (exit ${status})" "${last_output}
+summary: $(cat "${dir}/summary.md")"
 fi
 
 summary wiki-sync-test

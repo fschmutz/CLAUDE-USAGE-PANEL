@@ -10,23 +10,24 @@ name: wiki
 #
 # Requires the wiki feature to be enabled: Settings → Features → Wikis.
 #
-# Three one-time steps after enabling Wikis before this ever succeeds, none of
+# Three one-time steps after enabling Wikis before this ever publishes, none of
 # them obvious:
 #   1. Create one page through the wiki UI. Enabling Wikis in Settings does not
 #      create <repo>.wiki.git, and a push cannot create it either. The sync
 #      overwrites that page on its first run.
 #   2. Set the repository variable WIKI_SYNC to `true` (Settings → Secrets and
 #      variables → Actions → Variables, or `gh variable set WIKI_SYNC --body
-#      true`). Until then the job below is skipped.
+#      true`). Until then the publish job is skipped, and the warn-unpublished
+#      job leaves a warning on every default-branch run.
 #   3. Run this workflow by hand (Actions → wiki → Run workflow). The paths filter
 #      below needs a before/after comparison, and the push that creates a
 #      repository from a template, or any force push that rewrites history, has
 #      none, so the workflow is skipped. That is what workflow_dispatch is for.
 #
 # Published from the default branch, whatever it is called: `main` here, `prod`
-# in a multi-branch repository. The trigger takes every branch and the job's
+# in a multi-branch repository. The trigger takes every branch and each job's
 # `if:` keeps only the default one, so the file needs no edit per repository.
-# Pushes to other branches start a run whose job is skipped, which costs no
+# Pushes to other branches start a run whose jobs are skipped, which costs no
 # runner time. The concurrency group carries the ref so one of those skipped
 # runs never replaces a pending default-branch run.
 on:
@@ -68,3 +69,19 @@ jobs:
         env:
           WIKI_URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.wiki.git
         run: ./scripts/wiki-sync.sh
+
+  # A skipped job prints nothing, so a repository without WIKI_SYNC would stop
+  # publishing unnoticed. This job runs exactly when a default-branch run skips
+  # `publish`: keep its `if:` the same but for the `!=`
+  # (scripts/tests/wiki-sync-test.sh compares the two and runs the step).
+  warn-unpublished:
+    name: warn that the wiki is not published
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && vars.WIKI_SYNC != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Name the missing WIKI_SYNC variable
+        run: |
+          message="This run did not publish wiki/: the repository variable WIKI_SYNC is not set to true. Once the wiki has its first page, run: gh variable set WIKI_SYNC --body true, then run this workflow by hand."
+          echo "::warning title=Wiki not published::${message}"
+          echo "${message}" >>"${GITHUB_STEP_SUMMARY}"

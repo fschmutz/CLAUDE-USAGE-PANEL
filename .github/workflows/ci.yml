@@ -351,7 +351,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: The wiki sync publishes only what is committed
+      - name: The wiki sync publishes only what is committed, and warns when it does not publish
         run: ./scripts/tests/wiki-sync-test.sh
 
   # Every pinned version (actions, hook revs, npm/pip tool pins, Docker

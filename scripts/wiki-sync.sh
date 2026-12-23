@@ -7,11 +7,12 @@
 # GitHub wiki UI are overwritten. That is the point: one source, reviewed in a
 # pull request like any other change.
 #
-# It publishes wiki/ as committed at HEAD, never the working tree: an untracked
-# or gitignored file under wiki/ (a stray export, a draft) never reached the
-# name scan, gitleaks or a review, and would be published under a "sync from
-# <sha>" that does not contain it. A run with uncommitted or untracked changes
-# under wiki/ is refused, so what is published is what that sha holds.
+# It publishes wiki/ as committed at HEAD, never the working tree: the pages come
+# from `git archive HEAD`, so an untracked or gitignored file under wiki/ (a
+# stray export, a draft), which never reached the name scan, gitleaks or a
+# review, cannot be published under a "sync from <sha>" that does not contain it.
+# A run with uncommitted or untracked changes under wiki/ is refused, so an edit
+# the archive leaves out is reported, not dropped in silence.
 #
 # Runs only in CI, from .github/workflows/wiki.yml: the wiki is published by
 # that workflow and nothing else, never from a laptop. Outside GitHub Actions
