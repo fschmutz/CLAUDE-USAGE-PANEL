@@ -333,6 +333,23 @@ jobs:
         # description fix sees the fix instead of the original event payload.
         run: ./scripts/attribution-guard.sh --refresh-text
 
+  # The GitHub wiki is published by wiki.yml alone, through scripts/wiki-sync.sh.
+  # Those two, this suite and its harness scripts/tests/lib.sh are copied byte
+  # for byte from the shared GITHUB-TEMPLATE repository, like the attribution
+  # guard: fix them THERE and copy again. The suite publishes into a local bare
+  # repository, so it needs no network and no token.
+  wiki-sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The wiki sync publishes only what is committed
+        run: ./scripts/tests/wiki-sync-test.sh
+
   # Every pinned version (actions, hook revs, npm/pip tool pins, Docker
   # images, the Node lines) against its upstream, and every pin and tool tree
   # against OSV / npm audit: scripts/check-deps.mjs. Current, or DECLARED in
@@ -366,7 +383,7 @@ jobs:
   ci-gate:
     name: ci-gate
     if: always()
-    needs: [lint, private-names, js, screenshots, i18n, swift-core, macos-app, bash32, plugin-validate, attribution-guard, deps]
+    needs: [lint, private-names, js, screenshots, i18n, swift-core, macos-app, bash32, plugin-validate, attribution-guard, wiki-sync, deps]
     runs-on: ubuntu-latest
     permissions: {} # reads only the needs context, never the repo
     timeout-minutes: 5

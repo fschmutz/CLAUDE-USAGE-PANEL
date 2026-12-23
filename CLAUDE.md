@@ -151,8 +151,9 @@ rather than failing open. The script,
 `scripts/tests/attribution-guard-test.sh` (33 cases) and
 `scripts/tests/fixtures/` are copied BYTE FOR BYTE from the shared
 GITHUB-TEMPLATE repository: fix a rule there and copy it again, never fork it
-in place - which is why they keep that repo's formatting and are the one
-exclusion in the `no-em-dash` hook. Only the allow list is ours. The guard
+in place - which is why they keep that repo's formatting and, with the rest of
+`scripts/tests/`, are the one exclusion in the `no-em-dash` hook. Only the
+allow list is ours. The guard
 needs the pull request (it reads `pulls/:number/commits`), so the ci.yml job
 runs it on `pull_request` only, and `.github/workflows/attribution-guard.yml`
 re-runs the same two commands on the `edited` type - the title and body are
@@ -600,9 +601,14 @@ with the user's Admin API key.
 ## Conventions
 
 - **The GitHub wiki is generated** - its source of truth is `wiki/*.md` in this
-  repo, auto-published to `<repo>.wiki.git` by `.github/workflows/wiki.yml`
-  (`scripts/wiki-sync.sh`) on every push to main touching `wiki/**`. Never
-  clone or edit the wiki repo directly; the sync overwrites it.
+  repo, published to `<repo>.wiki.git` only by `.github/workflows/wiki.yml`
+  (`scripts/wiki-sync.sh`, which refuses to run on a laptop) on every push to
+  main touching `wiki/**`, the script or the workflow, or by hand through
+  `workflow_dispatch`, while the repository variable `WIKI_SYNC` is `true`.
+  Never clone or edit the wiki repo directly; the sync overwrites it. Both
+  files, `scripts/tests/wiki-sync-test.sh` (the `wiki-sync` job) and
+  `scripts/tests/lib.sh` are copied byte for byte from GITHUB-TEMPLATE: fix
+  them there.
 
 - **Public repo guards** (pre-commit + CI): `private-names` fails on any
   internal project/customer/work name in files, commit messages, authors

@@ -19,6 +19,9 @@ semantic versioning.
   the saved account's is refused, nothing saved, on both paths. The old
   path, NAME's own Chrome with Authorize clicked over DevTools, stays behind
   `--devtools`.
+- The GitHub wiki is published by the wiki workflow only: `scripts/wiki-sync.sh`
+  refuses to run on a laptop, mirrors `wiki/` as committed at HEAD, and the job
+  runs only while the repository variable `WIKI_SYNC` is `true`.
 
 ### Fixed
 

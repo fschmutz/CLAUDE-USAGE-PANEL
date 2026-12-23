@@ -1,0 +1,28 @@
+{
+ "ts": "2026-12-22T20:42:54Z",
+ "skill": "sota-2030",
+ "session": "95e985e5-248e-46f7-8d6b-e9ca62fa1e6c",
+ "verdict": "clean",
+ "findings_open": 0,
+ "report": "wiki-sync.sh, wiki.yml, wiki-sync-test.sh, lib.sh byte-identical to GITHUB-TEMPLATE 9354d95; full gate green on a2cd015, check-deps clean",
+ "reason": "",
+ "fallback": false,
+ "repos": [
+  {
+   "repo": "CLAUDE-USAGE-PANEL",
+   "remote": "git@github.com:fschmutz/CLAUDE-USAGE-PANEL.git",
+   "from": "f98e402cb8ce92971f393ef8937cce24cebac988",
+   "to": "a2cd01527f23748edead72a5ed00ba9c830d0af2",
+   "commits": [
+    {
+     "sha": "9e0db1fe66fbfcecd9035f16f143faca6dcb3380",
+     "patch_id": "bdf37304aa25beca654621dedbdbe7bd14f87345"
+    },
+    {
+     "sha": "a2cd01527f23748edead72a5ed00ba9c830d0af2",
+     "patch_id": "62ac545cb5fa67ba173c2f212d5f62011f578cf4"
+    }
+   ]
+  }
+ ]
+}

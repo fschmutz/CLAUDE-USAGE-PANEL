@@ -1,28 +1,69 @@
 name: wiki
 
-# The wiki/ directory in the main repo is the single source of truth for the
-# GitHub wiki. On every push to main that touches it, mirror it to
-# <repo>.wiki.git so nobody ever has to clone the wiki repo by hand.
-# (Do not edit pages through the GitHub wiki UI - this sync overwrites them.)
+# The wiki/ directory in this repository is the single source of truth for the
+# GitHub wiki. On every push to the default branch that touches it, mirror it to
+# <repo>.wiki.git so nobody ever has to clone the wiki repository by hand.
+# (Do not edit pages through the GitHub wiki UI: this sync overwrites them.)
+# This workflow is the only publisher: scripts/wiki-sync.sh refuses to run
+# outside GitHub Actions. To publish without a push, run this workflow through
+# workflow_dispatch.
+#
+# Requires the wiki feature to be enabled: Settings → Features → Wikis.
+#
+# Three one-time steps after enabling Wikis before this ever succeeds, none of
+# them obvious:
+#   1. Create one page through the wiki UI. Enabling Wikis in Settings does not
+#      create <repo>.wiki.git, and a push cannot create it either. The sync
+#      overwrites that page on its first run.
+#   2. Set the repository variable WIKI_SYNC to `true` (Settings → Secrets and
+#      variables → Actions → Variables, or `gh variable set WIKI_SYNC --body
+#      true`). Until then the job below is skipped.
+#   3. Run this workflow by hand (Actions → wiki → Run workflow). The paths filter
+#      below needs a before/after comparison, and the push that creates a
+#      repository from a template, or any force push that rewrites history, has
+#      none, so the workflow is skipped. That is what workflow_dispatch is for.
+#
+# Published from the default branch, whatever it is called: `main` here, `prod`
+# in a multi-branch repository. The trigger takes every branch and the job's
+# `if:` keeps only the default one, so the file needs no edit per repository.
+# Pushes to other branches start a run whose job is skipped, which costs no
+# runner time. The concurrency group carries the ref so one of those skipped
+# runs never replaces a pending default-branch run.
 on:
   push:
-    branches: [main]
+    branches: ["**"]
     paths: ["wiki/**", "scripts/wiki-sync.sh", ".github/workflows/wiki.yml"]
   workflow_dispatch:
 
-# Least privilege: nothing at the workflow level; the job asks for the write
-# it needs to push the mirrored wiki.
+# Nothing at the top level; the one job that pushes asks for exactly that.
 permissions: {}
+
+concurrency:
+  group: wiki-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   publish:
+    name: publish wiki
+    # WIKI_SYNC: the job runs only where the repository variable WIKI_SYNC is
+    # `true`, set once the wiki has its first page (one-time steps 1 and 2 at
+    # the top of this file).
+    # has_wiki alone is not enough: a fresh private repository reports it true
+    # with no wiki remote, and every push to wiki/ would fail.
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && vars.WIKI_SYNC == 'true'
     runs-on: ubuntu-latest
+    # A clone and a push of a few markdown pages: minutes, never the default 360.
+    timeout-minutes: 5
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # The script takes the commit identity from the source commit's author, so
+      # the published wiki history names the person who edited the page rather
+      # than the CI identity that ran the job.
       - name: Publish wiki/ to the GitHub wiki
         env:
           WIKI_URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.wiki.git

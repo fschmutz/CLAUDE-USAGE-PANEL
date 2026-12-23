@@ -21,6 +21,7 @@ macos-app ─────────┤
 bash32 ────────────┤
 plugin-validate ───┤
 attribution-guard ─┤
+wiki-sync ─────────┤
 deps ──────────────┘
 ```
 
@@ -106,6 +107,14 @@ in 3.2 and is fine in 4.4+, so a guard that reads correctly on Linux can die on
 a stock Mac. The script parses every shell script with `bash -n` and dry-runs
 every target `install.sh --list` advertises, so a new target is covered the day
 it lands without editing the workflow.
+
+`wiki-sync` runs `scripts/tests/wiki-sync-test.sh` over `scripts/wiki-sync.sh`,
+against a local bare repository: the script publishes `wiki/` as committed at
+HEAD and refuses to run outside GitHub Actions. This wiki is published only by
+[`wiki.yml`](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/blob/main/.github/workflows/wiki.yml),
+whose job is skipped unless the repository variable `WIKI_SYNC` is `true`. The
+script, the workflow, the suite and `scripts/tests/lib.sh` are copied byte for
+byte from the shared template repository, like the attribution guard.
 
 Why it is built this way:
 
