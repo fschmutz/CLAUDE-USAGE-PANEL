@@ -20,8 +20,9 @@ semantic versioning.
   path, NAME's own Chrome with Authorize clicked over DevTools, stays behind
   `--devtools`.
 - The GitHub wiki is published by the wiki workflow only: `scripts/wiki-sync.sh`
-  refuses to run on a laptop, mirrors `wiki/` as committed at HEAD, and the job
-  runs only while the repository variable `WIKI_SYNC` is `true`.
+  refuses to run on a laptop, mirrors `wiki/` as committed at HEAD, and publishes
+  only while the repository variable `WIKI_SYNC` is `true`. Without it, a run
+  on main leaves a warning naming the variable.
 
 ### Fixed
 

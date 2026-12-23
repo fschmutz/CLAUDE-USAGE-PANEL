@@ -84,9 +84,9 @@ repositories that own them. Link to them.
   `private-names` gate fails on them in files, commit messages and authors.
 - Do not vendor another repository's documentation here so it can drift. A link
   that is occasionally stale beats a copy that is silently wrong.
-- The attribution guard files are the one copy, kept byte for byte from the
-  shared template repository: fix a rule there and copy it again, never fork it
-  here (`CLAUDE.md`, CI).
+- The attribution guard files and the wiki publishing files are the only
+  copies, kept byte for byte from the shared template repository: fix them there
+  and copy them again, never fork them here (`CLAUDE.md`, CI).
 
 ## 6. Write in English
 
