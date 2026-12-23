@@ -1,0 +1,28 @@
+{
+ "ts": "2026-12-23T20:20:55Z",
+ "skill": "thermo-nuclear-code-quality-review",
+ "session": "95e985e5-248e-46f7-8d6b-e9ca62fa1e6c",
+ "verdict": "fixed",
+ "findings_open": 0,
+ "report": "shfmt hook runs with -d, template copies excluded by name, no-em-dash exclusion narrowed, three scripts reformatted; independent agent on the staged diff: test covers the exclusion, docs name it, both fixed; reformatted scripts minify identically. Reported, not in this range: check-merge-conflict, check-added-large-files and gitleaks cannot fail in CI, two config comments, docs/install unlinted",
+ "reason": "",
+ "fallback": false,
+ "repos": [
+  {
+   "repo": "CLAUDE-USAGE-PANEL",
+   "remote": "git@github.com:fschmutz/CLAUDE-USAGE-PANEL.git",
+   "from": "f98e402cb8ce92971f393ef8937cce24cebac988",
+   "to": "84fc49b69be50f174db269b34f8cbe89446974e0",
+   "commits": [
+    {
+     "sha": "3c0705a8a511dd1ff2e8aca73b20fa1fa3f82ad6",
+     "patch_id": "9897d2d7bdc9fe73f58ef5e24d3ec77fce721990"
+    },
+    {
+     "sha": "84fc49b69be50f174db269b34f8cbe89446974e0",
+     "patch_id": "4150910cef001fcbe3837b8882d546a500883a41"
+    }
+   ]
+  }
+ ]
+}
