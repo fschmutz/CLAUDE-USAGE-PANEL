@@ -1,0 +1,28 @@
+{
+ "ts": "2026-12-23T23:32:11Z",
+ "skill": "thermo-nuclear-code-quality-review",
+ "session": "95e985e5-248e-46f7-8d6b-e9ca62fa1e6c",
+ "verdict": "fixed",
+ "findings_open": 0,
+ "report": "wiki publishing files byte-identical to GITHUB-TEMPLATE 6e707a9 (warn-unpublished job); independent agent over the seven repos: changelog, wiki/CI.md and AGENTS.md wording, private org name out of the commit message. Four template proposals reported, not in this range",
+ "reason": "",
+ "fallback": false,
+ "repos": [
+  {
+   "repo": "CLAUDE-USAGE-PANEL",
+   "remote": "git@github.com:fschmutz/CLAUDE-USAGE-PANEL.git",
+   "from": "4b1551495aa14d595938a76181b8cc2f194b39d6",
+   "to": "31e565c3ac114620018eed8ee3029557d5a18f8f",
+   "commits": [
+    {
+     "sha": "44a555dd7c84a719f8da3702d815bbcc81b34a6a",
+     "patch_id": "0218cb786777f9160d577a4bdb149917b69031ae"
+    },
+    {
+     "sha": "31e565c3ac114620018eed8ee3029557d5a18f8f",
+     "patch_id": "da4d009d60004af2ba88c3bbc3b489ca0414dc9d"
+    }
+   ]
+  }
+ ]
+}

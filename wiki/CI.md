@@ -114,11 +114,13 @@ it lands without editing the workflow.
 
 `wiki-sync` runs `scripts/tests/wiki-sync-test.sh` over `scripts/wiki-sync.sh`,
 against a local bare repository: the script publishes `wiki/` as committed at
-HEAD and refuses to run outside GitHub Actions. This wiki is published only by
+HEAD and refuses to run outside GitHub Actions. The suite also checks that
+`wiki.yml` runs the publish job or the warning job on main, depending on
+`WIKI_SYNC`. This wiki is published only by
 [`wiki.yml`](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/blob/main/.github/workflows/wiki.yml),
-whose job is skipped unless the repository variable `WIKI_SYNC` is `true`. The
-script, the workflow, the suite and `scripts/tests/lib.sh` are copied byte for
-byte from the shared template repository, like the attribution guard.
+while the repository variable `WIKI_SYNC` is `true`. The script, the workflow,
+the suite and `scripts/tests/lib.sh` are copied byte for byte from the shared
+template repository, like the attribution guard.
 
 Why it is built this way:
 
