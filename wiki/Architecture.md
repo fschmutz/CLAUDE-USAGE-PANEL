@@ -376,7 +376,9 @@ beyond the file-hygiene set it runs `gitleaks`, `private-names` + `private-names
 `eslint`, `shellcheck`, `shfmt`, `markdownlint`, `actionlint`, `zizmor`, `no-em-dash`,
 `swift-format`, `footer-pure-sync` (the footer's lib/pure copies), `check-versions`, `file-size`
 (the 700-line ceiling), `i18n-catalogs` and `knip`
-(unused files, exports and dependencies; `knip.jsonc`).
+(unused files, exports and dependencies; `knip.jsonc`). `gitleaks` scans staged files, so it
+checks a local commit and nothing in CI, which has no secret scanner
+([`SECURITY.md`](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/blob/main/SECURITY.md)).
 The attribution guard is not a hook - it needs the pull request - but it belongs to the same
 set: `scripts/attribution-guard.sh` fails a commit author, committer or `Co-authored-by:`
 trailer that [`.github/attribution-allow.txt`](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/blob/main/.github/attribution-allow.txt)

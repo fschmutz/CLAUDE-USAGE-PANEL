@@ -52,4 +52,16 @@ happens to the holder, and `scripts/awake-backstop.sh` - run every minute by a
 launchd agent or a systemd user timer - undoes a journaled `pmset` setting from
 that file alone if nothing of ours is left to do it.
 
-Secrets are never committed - `gitleaks` runs in pre-commit and CI.
+Secrets must never be committed. Two things look for them:
+
+- **The `gitleaks` pre-commit hook**, on your machine, over the staged files. It
+  only runs once you have installed the hooks (`pre-commit install`).
+- **GitHub secret scanning and push protection**, both on for this repository.
+  They match the token formats of known providers, not private keys, connection
+  strings or a token with no recognisable format: GitHub offers its generic
+  patterns to organization-owned repositories only, and this one belongs to a
+  personal account.
+
+There is no secret scanner in CI, by decision. The `lint` job does run the
+`gitleaks` hook, but the hook reads staged changes and a CI checkout has none, so
+its green says nothing about secrets.
