@@ -107,7 +107,7 @@ The script, `scripts/tests/attribution-guard-test.sh`, its harness `lib.sh` and
 repository and keep its formatting. The `no-em-dash` hook excludes the script,
 its suite, the fixtures and `.github/workflows/attribution-guard.yml`, and
 nothing else in `scripts/tests/`. Fix a rule there and copy the file again; do
-not fork it here. Run the suite (52 cases) before you touch it:
+not fork it here. Run the suite before you touch it:
 
 ```bash
 scripts/tests/attribution-guard-test.sh
