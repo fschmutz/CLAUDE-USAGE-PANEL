@@ -29,7 +29,8 @@ node --test --test-name-pattern="sparkline" tests/pure.test.js  # single test
 # Swift core unit tests (runs on Linux CI too - no macOS needed)
 cd macos && swift test
 
-# Lint / format everything (same set runs in CI on every push, as the `lint` job)
+# Lint / format everything (same set runs in CI on every push, as the `lint` job;
+# gitleaks reads staged files only, so nothing on a clean tree or in CI: SECURITY.md)
 pre-commit run --all-files
 pre-commit run eslint --all-files   # single hook
 pre-commit run zizmor --all-files   # workflow security audit (actionlint = validity)

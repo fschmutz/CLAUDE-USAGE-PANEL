@@ -15,7 +15,8 @@ pre-commit install
 gitleaks, `actionlint`, `zizmor`, the em-dash ban, the private-names guard, the
 version-drift check and the i18n catalog check (full list:
 `.pre-commit-config.yaml`) - the same set runs in CI on every push, as the
-`lint` job.
+`lint` job. gitleaks is the exception: it scans staged files, and CI has none, so
+only your local hook runs that check (see [`SECURITY.md`](SECURITY.md)).
 
 ## CI: one required check
 
@@ -115,7 +116,8 @@ scripts/tests/attribution-guard-test.sh
 ## Rules
 
 - Keep changes read-only with respect to the user's credentials.
-- Never commit secrets, keys, or real usage/billing figures (gitleaks enforces this).
+- Never commit secrets, keys, or real usage/billing figures (the local
+  gitleaks hook catches staged secrets; CI has no secret scanner).
 - One concern per commit; conventional-commit messages.
 - Add/adjust the matching platform when you change shared behavior.
 

@@ -1,0 +1,24 @@
+{
+ "ts": "2026-12-24T01:17:21Z",
+ "skill": "sota-2030",
+ "session": "6cb76b19-5bea-49fa-9897-defcc6d5a0a5",
+ "verdict": "declared-skip",
+ "findings_open": 0,
+ "report": "pre-commit --all-files and npm test green on the diff; hook command run on a clean checkout scans 0 bytes, repo settings read from the GitHub API, generic-pattern availability read from GitHub's docs",
+ "reason": "docs only: secret-scanning wording in four Markdown files, no code, config or workflow",
+ "fallback": false,
+ "repos": [
+  {
+   "repo": "CLAUDE-USAGE-PANEL",
+   "remote": "git@github.com:fschmutz/CLAUDE-USAGE-PANEL.git",
+   "from": "19f28692e19273585688612263bf7c05144fa95b",
+   "to": "d235d18f6a72fd9ef87a8ace43f4b9a3b639f989",
+   "commits": [
+    {
+     "sha": "d235d18f6a72fd9ef87a8ace43f4b9a3b639f989",
+     "patch_id": "4b86cbf028d1c1b902f597bcfcddf07334772280"
+    }
+   ]
+  }
+ ]
+}
