@@ -366,7 +366,7 @@ public enum SessionResume {
     /// command into the new tab, where a control character (^C, ^D, a
     /// newline, a C1 code) acts before the shell ever sees the quoting; and a
     /// session id is a UUID, so anything else is not one Claude Code wrote.
-    /// The Node twin is claude-code/tabs.js `blocker`.
+    /// The Node twin is claude-code/tabs.js `reopen`.
     public static func refusal(cwd: String, sessionId: String) -> String? {
         if cwd.unicodeScalars.contains(where: isControl) {
             return "Not opened: the session's directory contains a control character."

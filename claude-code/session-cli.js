@@ -8,7 +8,7 @@ import path from 'node:path';
 
 import {cleanPauseText} from '../claude-usage-panel@fschmutz.github.io/lib/pure/pause.js';
 import {AUTO_SNAPSHOT_PREFIX} from '../claude-usage-panel@fschmutz.github.io/lib/pure/snapshots.js';
-import {AUTO_KEEP, describeLaunch, matchSession, openTabs, resumePrompt, stampLabel} from './tabs.js';
+import {AUTO_KEEP, describeLaunch, goneCwdNote, matchSession, openTabs, resumePrompt, stampLabel, wasIn} from './tabs.js';
 import {nowOf, tabsDir} from './paths.js';
 import {openStore} from './accounts.js';
 import {openPause} from './pause.js';
@@ -71,12 +71,14 @@ is never pruned by autosave: save one before a reboot you care about.
   store: `Newest first and numbered: the number is a SNAP for show, open and purge.
 Columns: label, saved at, how many sessions, their names.`,
   show: `Every session of the snapshot, and whether it is running now or why it
-cannot be reopened (its directory or transcript is gone).`,
+cannot be reopened (its transcript is gone). "cwd gone": it reopens, in the
+nearest parent directory still there.`,
   open: `With no SNAP, typed at a terminal, it lists the 10 newest snapshots and
 asks which (Enter = the newest); without a terminal (the panels' Reopen, a
 script) it takes the newest. It skips a session that is still running
-(--force to try anyway) and one whose directory or transcript is gone;
---only / --skip narrow it by name.
+(--force to try anyway) and one whose transcript is gone; --only / --skip
+narrow it by name. A session whose directory is gone opens in the nearest
+parent still there, or in your home directory; its first message says so.
 
 It opens the terminal the panels use (GNOME preference \`terminal-command\`,
 then $TERMINAL, then the desktop's default terminal, then the first one
@@ -89,7 +91,8 @@ the commands and runs nothing.
 
 Each resumed session gets a first message telling it it was restarted:
 re-read where it stopped, re-check git / CI / jobs, re-arm its watchers,
-report, then carry on (--prompt=TEXT replaces it, --no-prompt sends none). A
+report, then carry on (--prompt=TEXT replaces it, --no-prompt sends none, not
+even that its directory is gone). A
 session paused with a checkpoint gets the resume protocol and its checkpoint
 path instead.`,
   purge: `Asks before deleting unless --yes. SNAP... names them; --keep=N keeps the
@@ -274,7 +277,7 @@ export async function main(argv, io = {}) {
         out('no running Claude Code session\n');
         return 0;
       }
-      table(out, live, {mark: tabs.selfPid(live), state: (r) => tabs.blocker(r) ?? r.status});
+      table(out, live, {mark: tabs.selfPid(live), state: (r) => tabs.reopenState(r) ?? r.status});
       for (const m of tabs.unaccounted()) out(`  ?  claude pid ${m.pid} in ${m.cwd ?? '?'} - no session id, cannot be saved\n`);
       return 0;
     }
@@ -305,7 +308,7 @@ export async function main(argv, io = {}) {
       }
       let key = rest[0];
       if (key === undefined) {
-        table(out, live, {mark: tabs.selfPid(live), state: (r) => tabs.blocker(r) ?? r.status});
+        table(out, live, {mark: tabs.selfPid(live), state: (r) => tabs.reopenState(r) ?? r.status});
         key = await ask('focus which? [#, name or pid] ');
         if (key === null) throw new Error('focus needs #, NAME, PID or a session id (no terminal to ask in)');
         if (!key.trim()) {
@@ -329,7 +332,7 @@ export async function main(argv, io = {}) {
       }
       const running = new Set(tabs.liveSessions().map((r) => r.session_id));
       out(`${snap.label}  saved ${when(snap.savedAt)}\n`);
-      table(out, snap.sessions, {state: (r) => (running.has(r.session_id) ? 'running' : (tabs.blocker(r) ?? ''))});
+      table(out, snap.sessions, {state: (r) => (running.has(r.session_id) ? 'running' : (tabs.reopenState(r) ?? ''))});
       return 0;
     }
     case 'open':
@@ -359,10 +362,11 @@ export async function main(argv, io = {}) {
       // everyone up after this: the reopened ones and those still running
       const peers = [...open, ...tabs.liveSessions().filter((l) => !open.some((o) => o.session_id === l.session_id))];
       const prompt = opts['no-prompt'] ? ''
-        : (typeof opts.prompt === 'string' ? opts.prompt
+        : (typeof opts.prompt === 'string' ? (row) => goneCwdNote(row) + opts.prompt
           : (row) => resumePrompt({
             label: snap.label, savedAt: snap.savedAt, nowMs, peers, homedir: io.homedir ?? os.homedir(),
             checkpoint: checkpoints.get(row.session_id) ?? null, leftovers: pause.leftoversCommand(row.session_id),
+            goneCwd: row.goneCwd, cwd: row.cwd,
           }));
       const dryRun = Boolean(opts['dry-run']);
       const how = {terminal, windows: Boolean(opts.windows), tmux: Boolean(opts.tmux), prompt};
@@ -374,7 +378,7 @@ export async function main(argv, io = {}) {
       const r = dryRun ? plan : tabs.launch(open, how);
       if (gnomeTabs) await recordTabs({before, groups: windowGroups(open), io});
       if (!opts['dry-run']) for (const [id, cp] of checkpoints) if (cp) pause.markResumed(id);
-      for (const row of open) out(`open ${row.name.padEnd(20)} ${row.session_id.slice(0, 8)}  ${row.cwd}\n`);
+      for (const row of open) out(`open ${row.name.padEnd(20)} ${row.session_id.slice(0, 8)}  ${row.cwd}${wasIn(row)}\n`);
       if (opts['dry-run']) {
         for (const st of r.steps) out(`${st.cmd} ${st.args.map((x) => JSON.stringify(x)).join(' ')}\n`);
       }

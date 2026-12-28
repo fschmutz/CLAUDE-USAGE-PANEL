@@ -234,6 +234,27 @@ test('resume: a running session gets a resume request, a closed one is reopened 
     await assert.rejects(c.run('resume', '--all', '--no-wait', '--terminal=tmux'), /nothing to resume/);
 });
 
+test('resume: a closed session that moved, its directory gone since, comes back by its transcript and is told', async (t) => {
+    const io = pauseWorld(t, SESSIONS);
+    const pause = openPause(io);
+    const c = cli(io);
+    await c.run('pause', '--all', '--no-wait');
+    const cp = checkpointed(io, pause, B, 'WEB');
+    io.nowMs = () => fs.statSync(cp).mtimeMs - 1;
+    fs.rmSync(path.join(io.procDir, '12'), {recursive: true});
+    const cwd = path.join(io.home, 'repos', 'WEB');
+    const projects = path.join(io.home, '.claude', 'projects');
+    const file = transcriptPath(projects, path.join(io.home, 'scratch', 'wt-1'), B); // where it started
+    fs.renameSync(path.dirname(transcriptPath(projects, cwd, B)), path.dirname(file));
+    fs.rmSync(cwd, {recursive: true});
+    c.reset();
+    assert.equal(await c.run('resume', '--all', '--dry-run', '--terminal=tmux'), 0);
+    assert.ok(c.out().includes(`reopen WEB bbbb2222 with its checkpoint (${cwd} is gone)`), c.out());
+    assert.ok(c.out().includes(file), 'resumed by its transcript');
+    assert.ok(c.out().includes(`Your directory ${cwd} no longer exists`));
+    assert.match(c.out(), /RESUME PROTOCOL/);
+});
+
 test('pause all, then pause one, then resume all: every paused session comes back', async (t) => {
     const io = pauseWorld(t, SESSIONS);
     const pause = openPause(io);

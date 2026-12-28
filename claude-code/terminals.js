@@ -41,7 +41,9 @@ export const MAC_DEFAULTS_DOMAIN = 'io.github.fschmutz.claude-usage-panel';
 /** The GNOME extension's GSettings path, as dconf sees it. */
 export const GNOME_TERMINAL_KEY = '/org/gnome/shell/extensions/claude-usage-panel/terminal-command';
 
-/** What one tab runs: resume the session under its name - with `prompt` as
+/** What one tab runs: resume the session under its name - by id, or by its
+ *  transcript's path (`row.transcript`, set by tabs.js `reopen`) when Claude
+ *  Code may not find the id from the tab's directory - with `prompt` as
  *  its first message when given - then stay on an interactive shell in its
  *  directory (the panels' interactiveResume form). `prompt` may be a
  *  function of the row: each session its own first message (a paused one
@@ -49,7 +51,7 @@ export const GNOME_TERMINAL_KEY = '/org/gnome/shell/extensions/claude-usage-pane
 export function sessionCommand(row, prompt = '') {
   const text = typeof prompt === 'function' ? prompt(row) : prompt;
   const first = text ? ` ${shellQuote(text)}` : '';
-  return `claude --name ${shellQuote(row.name)} --resume ${shellQuote(row.session_id)}${first}; exec "$SHELL" -i`;
+  return `claude --name ${shellQuote(row.name)} --resume ${shellQuote(row.transcript ?? row.session_id)}${first}; exec "$SHELL" -i`;
 }
 
 const base = (bin) => path.basename(String(bin ?? ''));

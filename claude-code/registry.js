@@ -19,11 +19,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 
+import {isSessionId} from '../claude-usage-panel@fschmutz.github.io/lib/pure/sessions.js';
 import {sessionRegistryDir} from './paths.js';
 import {readJSON} from './private-fs.js';
 import {claudeArgs, isClaudeCommand, procStat} from './procs.js';
-
-const SESSION_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The value of a flag in `--flag V`, `--flag=V` or `-f V` form, or null.
  *  A value is optional for some flags (`-r` alone opens the picker), so a
@@ -40,11 +39,13 @@ export function flagValue(args, long, short) {
   return null;
 }
 
-/** The session id a claude process resumed, or null: `--resume` also takes
- *  a search term for the picker, which names no session. */
+/** The session id a claude process resumed, or null: `--resume` takes an id,
+ *  or a transcript's path (what `session open` passes for a session that
+ *  moved), but also a search term for the picker, which names no session. */
 function resumeIdOf(args) {
   const v = flagValue(args, '--resume', '-r');
-  return v && SESSION_ID_RE.test(v) ? v : null;
+  const id = v?.endsWith('.jsonl') ? path.basename(v, '.jsonl') : v;
+  return isSessionId(id) ? id : null;
 }
 
 /** io (all optional): homedir, env, platform, pid, procDir, exec. */

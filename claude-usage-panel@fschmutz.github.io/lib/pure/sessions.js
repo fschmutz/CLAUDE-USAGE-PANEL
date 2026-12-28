@@ -160,6 +160,11 @@ export function rankSessions(entries, {nowMs = Date.now(), limit = 5} = {}) {
 
 // ── Resuming one of them in a terminal ──────────────────────────────────────
 
+const SESSION_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The shape of every id Claude Code writes (Swift SessionResume.isSessionId). */
+export const isSessionId = (id) => typeof id === 'string' && SESSION_ID_RE.test(id);
+
 /** POSIX single-quoting. Session ids and project paths come out of a log file,
  *  so they are quoted, never interpolated bare, in every port. */
 export function shellQuote(s) {

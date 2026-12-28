@@ -24,6 +24,7 @@
 // fake /proc.
 
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import {execFileSync, spawn as nodeSpawn} from 'node:child_process';
 
@@ -32,8 +33,10 @@ import {readJSON, writePrivate} from './private-fs.js';
 import {openRegistry} from './registry.js';
 import {launchSteps, resolveTerminal, sessionFreeEnv} from './terminals.js';
 import {onPath, query, toolEnv} from './tools.js';
+import {findTranscript} from './transcripts.js';
 import {captureLayout} from './layout.js';
 import {formatClock} from '../claude-usage-panel@fschmutz.github.io/lib/pure/pings.js';
+import {isSessionId} from '../claude-usage-panel@fschmutz.github.io/lib/pure/sessions.js';
 import {
   AUTO_SNAPSHOT_PREFIX, autosavePauseState,
 } from '../claude-usage-panel@fschmutz.github.io/lib/pure/snapshots.js';
@@ -46,6 +49,15 @@ import {resetHint} from './stamps.js';
 /** Autosaves kept by default: 48 half-hourly runs = one day of history. */
 export const AUTO_KEEP = 48;
 const LABEL_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+const CONTROL_RE = /[\u0000-\u001f\u007f]/;
+
+function isDir(p) {
+  try {
+    return fs.statSync(p).isDirectory();
+  } catch {
+    return false;
+  }
+}
 
 export const isValidLabel = (label) => typeof label === 'string' && LABEL_RE.test(label);
 
@@ -60,6 +72,9 @@ export function describeLaunch({how, terminal, windows, tmuxSessions}, n) {
     'tmux-only': `${n} windows in tmux session ${names} - ${tmuxSessions.map((s) => `tmux attach -t ${s}`).join(' / ')}`,
   }[how];
 }
+
+/** After a reopened row's directory: the saved one it stands in for. */
+export const wasIn = (row) => (row.goneCwd ? ` (${row.goneCwd} is gone)` : '');
 
 /** Two session lists describe the same set, laid out the same way
  *  (order-insensitive). */
@@ -101,7 +116,9 @@ export function sameSessions(a, b) {
  * re-read where it stopped and re-check what moved meanwhile before it
  * carries on, and restates that approvals do not carry over a restart.
  */
-export function resumePrompt({label, savedAt, nowMs, peers = [], homedir = '', checkpoint = null, leftovers = null}) {
+export function resumePrompt({
+  label, savedAt, nowMs, peers = [], homedir = '', checkpoint = null, leftovers = null, goneCwd = null, cwd = '',
+}) {
   // Under a minute the countdown floors to "0m" (or '' when not past):
   // "(moments ago)" reads right, "(0m ago)" does not.
   const hint = resetHint(new Date(nowMs).toISOString(), savedAt);
@@ -120,9 +137,22 @@ export function resumePrompt({label, savedAt, nowMs, peers = [], homedir = '', c
     `at ${formatClock(savedAt)} (${ago} ago) and reopened at ${formatClock(nowMs)}. ` +
     'Everything that lived only in the old process is gone: background shells, Monitors, ' +
     '/loop and scheduled wakeups, watchers on a push or a CI run.\n\n' +
+    goneCwdNote({goneCwd, cwd}) +
     steps +
     peersNote(peers, homedir) +
     PAUSE_RESUME_GUARD;
+}
+
+// what goes into a prompt is TYPED into the tab on macOS: no control character
+const clean = (v) => cleanPauseText(String(v ?? '')) ?? '';
+
+/** Told to a session whose directory no longer exists: without it, it would
+ *  read the git state of whatever directory it was reopened in as its own. */
+export function goneCwdNote({goneCwd, cwd}) {
+  if (!goneCwd) return '';
+  return `Your directory ${clean(goneCwd)} no longer exists: you were reopened in ${clean(cwd)} instead, ` +
+    'which may not be your working tree. Find where that work lives now before you trust git ' +
+    'state here or write a file.\n\n';
 }
 
 /**
@@ -140,7 +170,6 @@ export function resumePrompt({label, savedAt, nowMs, peers = [], homedir = '', c
  */
 export function peersNote(peers, homedir = '') {
   if (peers.length < 2) return '';
-  const clean = (v) => cleanPauseText(String(v ?? '')) ?? '';
   const short = (cwd) => clean(homedir && (cwd === homedir || cwd.startsWith(`${homedir}/`))
     ? `~${cwd.slice(homedir.length)}` : cwd);
   const byCwd = new Map();
@@ -178,15 +207,48 @@ export function openTabs(io = {}) {
   const registry = openRegistry(io);
   const {liveSessions, claudeProcesses, selfPid, unaccounted} = registry;
 
-  /** Why a stored row cannot be resumed here, or null when it can. */
-  function blocker(row) {
+  /** Where a session whose directory is gone reopens: the nearest parent
+   *  still there (a deleted subdirectory comes back in its repo), never above
+   *  the home directory - outside it, or with nothing left, home itself. */
+  function standInDir(cwd) {
+    const home = io.homedir ?? os.homedir();
+    for (let dir = path.dirname(path.normalize(cwd)); dir.startsWith(`${home}${path.sep}`); dir = path.dirname(dir)) {
+      if (isDir(dir)) return dir;
+    }
+    return home;
+  }
+
+  /**
+   * How a stored row comes back: {row} to hand to launch(), or {why} it
+   * cannot. The row is the stored one, plus (null when it does not apply)
+   *   goneCwd     its saved directory when that no longer exists: `cwd` is
+   *               then the stand-in the tab opens in;
+   *   transcript  the transcript's path when it is not filed under `cwd`.
+   *               From another directory `claude --resume <id>` may answer
+   *               "No conversation found with session ID" (2.1.358); given the
+   *               file, it resumes the same session, in place, from anywhere.
+   */
+  function reopen(row) {
     // iTerm and Terminal.app TYPE the command line into the new tab, where a
     // control character (^C, ^D, a newline) acts before the shell ever sees
     // the quoting: a name or directory holding one is never reopened.
-    if (/[\u0000-\u001f\u007f]/.test(`${row.name}${row.cwd}`)) return 'control character in name or directory';
-    if (!fs.existsSync(row.cwd)) return `cwd gone: ${JSON.stringify(row.cwd)}`;
-    if (!fs.existsSync(transcriptPath(projectsDir(io), row.cwd, row.session_id))) return 'transcript missing';
-    return null;
+    if (CONTROL_RE.test(`${row.name}${row.cwd}`)) return {why: 'control character in name or directory'};
+    if (typeof row.cwd !== 'string' || !row.cwd) return {why: 'no directory saved'};
+    if (!isSessionId(row.session_id)) return {why: `not a session id: ${JSON.stringify(row.session_id)}`};
+    const found = findTranscript(io, row.session_id, row.cwd);
+    if (!found) return {why: 'transcript missing'};
+    const cwd = isDir(row.cwd) ? row.cwd : standInDir(row.cwd);
+    const moved = found.file !== transcriptPath(projectsDir(io), cwd, row.session_id);
+    if (moved && CONTROL_RE.test(found.file)) return {why: 'control character in the transcript path'};
+    // both always set here, never taken from the snapshot: it is a file
+    return {row: {...row, cwd, goneCwd: cwd === row.cwd ? null : row.cwd, transcript: moved ? found.file : null}};
+  }
+
+  /** What a table says of a row's reopening: why it is refused, that its
+   *  directory is gone, or null when it comes back as it was. */
+  function reopenState(row) {
+    const back = reopen(row);
+    return back.why ?? (back.row.goneCwd ? 'cwd gone' : null);
   }
 
   /** Snapshots, newest first: {label, file, savedAt, sessions}. */
@@ -336,7 +398,7 @@ export function openTabs(io = {}) {
     return list.map((s) => s.label);
   }
 
-  /** What `open` would do: {open: rows, skipped: [{row, why}]}. A session
+  /** What `open` would do: {open: reopen() rows, skipped: [{row, why}]}. A session
    *  already running is skipped unless `force` - Claude Code refuses to
    *  resume a live session in a second process anyway. */
   function plan(snap, {only = [], skip = [], force = false} = {}) {
@@ -350,9 +412,9 @@ export function openTabs(io = {}) {
     for (const row of snap.sessions) {
       if (only.length && !only.includes(row.name)) continue;
       if (skip.includes(row.name)) continue;
-      const why = running.has(row.session_id) && !force ? 'already running' : blocker(row);
-      if (why) skipped.push({row, why});
-      else open.push(row);
+      const back = running.has(row.session_id) && !force ? {why: 'already running'} : reopen(row);
+      if (back.why) skipped.push({row, why: back.why});
+      else open.push(back.row);
     }
     return {open, skipped};
   }
@@ -388,6 +450,6 @@ export function openTabs(io = {}) {
   }
 
   return {
-    ...registry, blocker, snapshots, resolve, save, saveWith, autosave, autosavePause, pauseAutosave, resumeAutosave, purge, plan, launch,
+    ...registry, reopen, reopenState, snapshots, resolve, save, saveWith, autosave, autosavePause, pauseAutosave, resumeAutosave, purge, plan, launch,
   };
 }

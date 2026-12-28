@@ -232,17 +232,17 @@ test('autosave --force writes what is open now, even unchanged or nothing', (t) 
 // ── Open ────────────────────────────────────────────────────────────────────────
 
 test('plan skips running sessions (unless forced) and ones that cannot resume', (t) => {
-    const io = world(t, [A, B, {pid: 303, name: 'GONE', id: 'g', start: 3}, {pid: 404, name: 'NOLOG', id: 'n', start: 4, transcript: false}]);
+    const io = world(t, [A, B, {pid: 303, name: 'NOID', id: 'g', start: 3},
+        {pid: 404, name: 'NOLOG', id: 'dddd4444-0000-0000-0000-000000000000', start: 4, transcript: false}]);
     const tabs = openTabs(io);
     const snap = tabs.save('all');
-    fs.rmSync(snap.sessions.find((s) => s.name === 'GONE').cwd, {recursive: true});
     for (const pid of [B.pid, 303, 404]) fs.rmSync(path.join(io.procDir, String(pid)), {recursive: true}); // all but API closed
     const {open, skipped} = tabs.plan(snap);
     assert.deepEqual(open.map((r) => r.name), ['WEB']);
     assert.deepEqual(Object.fromEntries(skipped.map((s) => [s.row.name, s.why.split(':')[0]])),
-        {API: 'already running', GONE: 'cwd gone', NOLOG: 'transcript missing'});
+        {API: 'already running', NOID: 'not a session id', NOLOG: 'transcript missing'});
     assert.deepEqual(tabs.plan(snap, {force: true, only: ['API']}).open.map((r) => r.name), ['API']);
-    assert.deepEqual(tabs.plan(snap, {force: true, skip: ['API', 'GONE', 'NOLOG']}).open.map((r) => r.name), ['WEB']);
+    assert.deepEqual(tabs.plan(snap, {force: true, skip: ['API', 'NOID', 'NOLOG']}).open.map((r) => r.name), ['WEB']);
 });
 
 test('plan never reopens a name or directory holding a control character', (t) => {
