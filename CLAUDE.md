@@ -412,7 +412,11 @@ and the Swift twin together, and keep the fixture matching.
   `isClaudeArgv` / `isClaudeCommand` test, `processIdentity`), `registry.js`
   (`openRegistry(io)`: live sessions from Claude Code's `sessions/<pid>.json`
   registry, checked against `/proc` start time; what pause, awake and waiting
-  import - never `tabs.js`), `is-main.js` (`isMain(import.meta.url)`, the run
+  import - never `tabs.js`), `transcripts.js` (`findTranscript`: a transcript
+  is filed under the directory its session first STARTED in, a snapshot holds
+  the one it was last resumed from, so it is looked up there first, then by id;
+  `claude --resume <id>` may not find it from there, so `tabs.js` `reopen`
+  passes a moved session's transcript path instead), `is-main.js` (`isMain(import.meta.url)`, the run
   guard of every entry point), `codex.js` / `codex-cli.js` (the Codex
   vault),
   `login-usage.js` (which login's usage and its auth-failure label: a live

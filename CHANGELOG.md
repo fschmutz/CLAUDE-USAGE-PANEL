@@ -26,6 +26,13 @@ semantic versioning.
 
 ### Fixed
 
+- `claudectl session open` reopens a session that had been resumed from another
+  directory than the one it started in. Its transcript stays under the first
+  one, so the session was skipped as "transcript missing"; it is now found by
+  its id and resumed from that file. A session whose saved directory is gone is no longer
+  skipped either: it opens in the nearest parent still there (your home
+  directory at most), and `open` and the session's first message both say so.
+  `session resume` of a closed, paused session does the same.
 - The `shfmt` pre-commit hook fails on a badly formatted script: it ran
   without `-d`, printed the result and always passed.
 - `claudectl account login NAME --devtools` no longer fails at once with "button

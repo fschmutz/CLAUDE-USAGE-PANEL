@@ -128,6 +128,16 @@ and otherwise walks the parent process chain - the same on every platform.
   in and runs `claude --name <name> --resume <id>` through a login shell, the
   same command a panel click runs. When claude exits, the tab stays open on
   a shell in that directory.
+- **A session that moved.** Claude Code files a transcript under the
+  directory the session first started in, and may not find its id from another
+  one. A session resumed from elsewhere since (its git worktree was removed,
+  say) is found by its id across the project folders and resumed with
+  `--resume <transcript path>`: same session, same transcript. When the saved
+  directory is gone too, the tab opens in the
+  nearest parent still there - your home directory at most - `open` prints
+  which directory was gone, and the session's first message tells it
+  (`--prompt=TEXT` keeps that line, `--no-prompt` sends nothing). Claude Code
+  asks to trust that directory first when it never ran there.
 - **It knows it was restarted.** Each resumed session gets a first message:
   which snapshot it came from and how long ago, that everything living only
   in the old process is gone (background shells, Monitors, `/loop` and
@@ -141,7 +151,7 @@ and otherwise walks the parent process chain - the same on every platform.
   `--prompt=TEXT` sends your own message instead, `--no-prompt` none.
 - **No double resume.** A session still running is skipped (Claude Code
   refuses to resume a live session twice); `--force` tries anyway. A session
-  whose directory or transcript is gone is skipped with the reason.
+  whose transcript is gone is skipped with the reason.
 
 ## Where the data comes from
 

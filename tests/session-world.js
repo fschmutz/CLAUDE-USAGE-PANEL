@@ -9,7 +9,8 @@ import {sandboxHome} from './helpers.js';
 
 // A HOME holding Claude Code's session registry, the matching transcripts and
 // a fake /proc, plus an io bound to all of it. `sessions`: {pid, name, cwd,
-// id, start, alive = true, transcript = true, kind = 'interactive'}.
+// id, start, alive = true, transcript = true, kind = 'interactive',
+// startedIn(home) = cwd: the directory its transcript is filed under}.
 export function world(t, sessions = [], {selfParent} = {}) {
     const io = sandboxHome(t, {prefix: 'cup-tabs-'});
     const {home} = io;
@@ -25,7 +26,7 @@ export function world(t, sessions = [], {selfParent} = {}) {
             procStart: String(s.start), startedAt: s.pid, status: 'idle',
         }));
         if (s.transcript !== false) {
-            const tp = transcriptPath(path.join(home, '.claude', 'projects'), cwd, s.id);
+            const tp = transcriptPath(path.join(home, '.claude', 'projects'), s.startedIn?.(home) ?? cwd, s.id);
             fs.mkdirSync(path.dirname(tp), {recursive: true});
             fs.writeFileSync(tp, '{}\n');
         }

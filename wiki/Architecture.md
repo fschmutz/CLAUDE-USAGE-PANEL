@@ -256,6 +256,7 @@ claude-code/            # the Node clients' I/O over lib/pure/ (installed with i
 ├── excl-lock.js        # the one lock-file mutex: owner token, stale takeover by rename (awake, refresh, pause)
 ├── procs.js            # /proc/<pid>/stat, pid liveness, the one "is this claude" test, pid identity
 ├── registry.js         # openRegistry(io): live sessions from Claude Code's registry, checked against procs
+├── transcripts.js      # where a session's transcript is: under its directory, else by id across the project folders
 ├── is-main.js          # isMain(import.meta.url): the run-when-executed guard of every entry point
 ├── exit.js             # runToExit / exitDrained: output drained to a slow pipe before the process ends
 ├── codex.js            # openCodexStore(io): saved Codex logins + what the CLI recorded

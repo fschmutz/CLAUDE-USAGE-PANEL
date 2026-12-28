@@ -15,7 +15,7 @@ import {readOpeners} from './children.js';
 import {formatClock} from '../claude-usage-panel@fschmutz.github.io/lib/pure/pings.js';
 import {openPause} from './pause.js';
 import {nowOf} from './paths.js';
-import {describeLaunch, openTabs, resumePrompt} from './tabs.js';
+import {describeLaunch, openTabs, resumePrompt, wasIn} from './tabs.js';
 import {refreshPauseSnapshot, takePauseSnapshot} from './pause-snapshot.js';
 
 export const PAUSE_COMMANDS = new Set(['pause', 'resume', 'report', 'pause-status', 'leftovers']);
@@ -394,11 +394,11 @@ async function resumeCmd(pause, args, opts, io, out) {
       const prompt = (row) => resumePrompt({
         label: null, savedAt: pause.pausedAt(row.session_id) ?? nowMs, nowMs, peers,
         homedir: io.homedir ?? os.homedir(), checkpoint: pause.pendingCheckpoint(row.session_id, row.cwd),
-        leftovers: pause.leftoversCommand(row.session_id),
+        leftovers: pause.leftoversCommand(row.session_id), goneCwd: row.goneCwd, cwd: row.cwd,
       });
       const r = tabs.launch(open, {terminal: typeof opts.terminal === 'string' ? opts.terminal : undefined, prompt, dryRun});
       if (!dryRun) for (const row of open) pause.markResumed(row.session_id);
-      for (const row of open) out(`reopen ${row.name} ${row.session_id.slice(0, 8)} with its checkpoint\n`);
+      for (const row of open) out(`reopen ${row.name} ${row.session_id.slice(0, 8)} with its checkpoint${wasIn(row)}\n`);
       if (dryRun) for (const st of r.steps) out(`${st.cmd} ${st.args.map((x) => JSON.stringify(x)).join(' ')}\n`);
       out(`${describeLaunch(r, open.length)}\n`);
     }

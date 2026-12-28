@@ -36,11 +36,12 @@ import {formatClock} from '../claude-usage-panel@fschmutz.github.io/lib/pure/pin
 import {shellQuote} from '../claude-usage-panel@fschmutz.github.io/lib/pure/sessions.js';
 import {readChildrenConfig} from './children.js';
 import {olderThan, releaseLock, tryLock} from './excl-lock.js';
-import {nowOf, pauseDir, projectsDir, transcriptPath} from './paths.js';
+import {nowOf, pauseDir} from './paths.js';
 import {openLeftovers} from './leftovers.js';
 import {readJSON, writePrivate} from './private-fs.js';
 import {pidAlive as defaultPidAlive, processIdentity} from './procs.js';
 import {openRegistry} from './registry.js';
+import {findTranscript} from './transcripts.js';
 
 const CLAUDECTL_JS = path.join(path.dirname(fileURLToPath(import.meta.url)), 'claudectl.js');
 /** A claim mutex older than this (real time, against its mtime) was left
@@ -144,23 +145,8 @@ export function openPause(io = {}) {
   const mtime = (p) => statOrNull(p)?.mtimeMs ?? null;
 
   /** When the session's transcript was last written: the last thing it
-   *  did. `cwd` names it directly; without it every project dir is tried. */
-  function activityAt(sid, cwd = null) {
-    const projects = projectsDir(io);
-    if (cwd) return mtime(transcriptPath(projects, cwd, sid));
-    let dirs;
-    try {
-      dirs = fs.readdirSync(projects);
-    } catch {
-      return null;
-    }
-    let newest = null;
-    for (const d of dirs) {
-      const t = mtime(path.join(projects, d, `${sid}.jsonl`));
-      if (t !== null && (newest === null || t > newest)) newest = t;
-    }
-    return newest;
-  }
+   *  did. `cwd` is where to look first (transcripts.js). */
+  const activityAt = (sid, cwd = null) => findTranscript(io, sid, cwd)?.mtimeMs ?? null;
 
   function resumedAt(sid) {
     const r = readJSON(file(sid, 'resumed'));
