@@ -17,9 +17,9 @@ far the window has run. Colors: orange `#D0683A` (`#E07A4B` on dark), ink
 
 Three exports, for the places that take a raster: `mark-256.png` and
 `mark-on-dark-256.png` (a README or a post that cannot embed SVG) and
-`app-icon-512.png` (the extensions.gnome.org listing, the GitHub social
-preview). The macOS sizes live in `macos/AppIcon.iconset/`; any other size is
-rendered from the SVG when needed (`rsvg-convert -w 128 svg/mark.svg`).
+`app-icon-512.png` (the GitHub social preview). The macOS sizes live in
+`macos/AppIcon.iconset/`; any other size is rendered from the SVG when needed
+(`rsvg-convert -w 128 svg/mark.svg`).
 
 ## Where each client takes it from
 

@@ -57,7 +57,7 @@ default) looks once a day for the highest `v*` tag whose GitHub Release exists
 and installs it - so a version bump on `main` without a tag, or a tag
 release.yml refused, reaches nobody.
 
-## GNOME - extensions.gnome.org (EGO)
+## GNOME - the extension zip
 
 A packaged zip is attached to each GitHub release
 (`claude-usage-panel@fschmutz.github.io.shell-extension.zip`), or rebuild it from
@@ -76,17 +76,6 @@ This is the exact sequence `release.yml` runs. Do not rebuild it with a bare
 `scripts/` the extension runs itself (`auto-update.sh` behind the Updates row,
 `session-ping.sh` behind session pings), so the zip installs with "Cannot
 self-update" and no ping runner.
-
-Submit:
-
-1. Sign in at <https://extensions.gnome.org/upload/> (Google/GitHub).
-2. Upload the `.shell-extension.zip`.
-3. Wait for reviewer approval (manual, usually a few days). Once approved it's
-   installable via the GNOME Extensions app / <https://extensions.gnome.org>.
-
-Notes for the reviewer: the extension reads `~/.claude/.credentials.json`
-(read-only) and makes one HTTPS request per refresh to `api.anthropic.com`; the
-optional Cursor section calls `api.cursor.com` only when enabled with a key.
 
 ## macOS - .app bundle
 

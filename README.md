@@ -239,12 +239,11 @@ with your own admin key.
 | [wiki/Awake](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki/Awake) | Keeping the machine awake: the holds, the floors, the recovery journal, closed-lid mode and its risks |
 | [wiki/CI](https://github.com/fschmutz/CLAUDE-USAGE-PANEL/wiki/CI) | The one required check, every gate behind it, and the attribution guard |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Dev setup, pre-commit hooks, parity-test contract |
-| [PUBLISHING.md](PUBLISHING.md) | Store listings, release flow |
+| [PUBLISHING.md](PUBLISHING.md) | Release flow, the GNOME zip, macOS signing and notarization, Homebrew cask |
 | [CHANGELOG.md](CHANGELOG.md) | Version history |
 
 ## Roadmap
 
-- [ ] extensions.gnome.org listing *(needs a GNOME store account - [PUBLISHING.md](PUBLISHING.md))*
 - [x] Homebrew cask *(shipped in v2.2.0, pinned to each release)*
 - [ ] Notarized macOS `.app` *(`scripts/notarize-macos.sh` runs in the release; needs the Developer ID secrets configured on the repo)*
 
