@@ -37,5 +37,5 @@ otherwise it shows spend.
 Yes - a native SwiftUI app under `macos/`. See [[macOS]].
 
 **Is it on extensions.gnome.org?**
-A listing is planned (see PUBLISHING.md). Until then, install with the one-liner,
-from source, or from a release zip.
+No. Install it from GitHub: with the one-liner, from source, or from a release zip.
+See [[Installation]].

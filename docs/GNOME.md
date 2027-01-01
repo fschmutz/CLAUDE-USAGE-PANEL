@@ -36,7 +36,8 @@ Or install from a packaged release instead:
 gnome-extensions install --force claude-usage-panel@fschmutz.github.io.shell-extension.zip
 ```
 
-An extensions.gnome.org listing is planned - see [PUBLISHING.md](../PUBLISHING.md).
+The panel is not on extensions.gnome.org: install it from GitHub, one of the ways
+above. How the zip is built: [PUBLISHING.md](../PUBLISHING.md).
 
 ## Settings
 
