@@ -92,13 +92,16 @@ test('cardsFromStdin: a used_percentage that is not a JSON number is no card, ne
 });
 
 test('render draws one gauge per shown limit and a shared reset only once', () => {
-    // Two cards whose resets render to the same value share one countdown.
-    const base = Date.now() + 25 * 60 * 60 * 1000; // ~1d1h out
+    // Two cards whose resets render to the same value share one countdown. The
+    // clock is pinned: Week resets 1 ms past 1d1h, so a render that read the clock
+    // again even 1 ms later would floor Week to 1d0h and split the countdown.
+    const nowMs = Date.now();
+    const base = nowMs + 25 * 60 * 60 * 1000; // ~1d1h out
     const mk = (label, percent, ms) => ({
         key: label, kind: label, label, percent, severity: 'normal',
         resetsAt: new Date(base + ms).toISOString(), active: true,
     });
-    const out = strip(render([mk('Week', 22, 1), mk('Session', 29, 400)]));
+    const out = strip(render([mk('Week', 22, 1), mk('Session', 29, 400)], {nowMs}));
     assert.match(out, /Week [█▏▎▍▌▋▊▉░]{6} 22%  Session/); // Week has no countdown of its own
     assert.match(out, /Session [█▏▎▍▌▋▊▉░]{6} 29% 1d1h/); // shared countdown after the last
     assert.equal((out.match(/1d1h/g) || []).length, 1); // exactly once

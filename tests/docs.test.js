@@ -96,6 +96,13 @@ test('wiki/Architecture.md Quality names every non-hygiene pre-commit hook', () 
         assert.ok(quality.includes(`\`${id}\``), `Architecture Quality misses hook ${id}`);
 });
 
+test('docs never state a case count for a suite they cannot keep in step', () => {
+    // CONTRIBUTING said "52 cases" while attribution-guard-test.sh runs 51:
+    // a hand-kept count of a suite copied from the template rots on its next sync.
+    const doc = read('CONTRIBUTING.md');
+    assert.equal(/\(\d+ cases\)/.test(doc), false, 'CONTRIBUTING.md states a hand-kept case count');
+});
+
 test('the shfmt hook diffs, so a badly formatted script fails it', () => {
     // Our args replace the hook's own `--write`: without -d shfmt prints the
     // formatted file and exits 0, so the gate passed on unformatted scripts.
